@@ -10,6 +10,9 @@ public enum ButtonAction {
     EDIT_TEXT("📝 Текст"),
     EDIT_DATETIME("📅 Дату/время"),
     EDIT_DEADLINE("⏰ Дедлайн"),
+    PREV_PAGE("◀️"),
+    NEXT_PAGE("▶️"),
+    PAGE_INFO(""), // текст будет задаваться динамически
     YES("Да"),
     NO("Нет"),
     MARK_DONE("🖊️ Пометить выполненные задачи"),

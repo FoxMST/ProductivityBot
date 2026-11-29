@@ -2,11 +2,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
+import java.time.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -74,24 +70,29 @@ public class ShowDeadlineTasksTest {
 
 
     /**
-     * Проверяет, что «На эти 2 недели» захватывает задачу на 25.11.
+     * Проверяет, что «На эти 2 недели» захватывает задачу на 25.11
+     * и что задача с самым ранним дедлайном стоит первой.
      */
     @Test
     public void twoWeeksButtonShouldIncludeLaterTask() {
         openIntervalQuestion();
         String text = bot.handleAction(CHAT, "TWO_WEEKS").get(0).getText();
         Assertions.assertTrue(text.contains("16.11.2026-29.11.2026"));
-        Assertions.assertTrue(text.contains("Далекая задача"));
+        Assertions.assertTrue(text.contains("1. Далекая задача"),
+                "Задача с дедлайном 01.12.2026 должна быть первой по срочности");
     }
 
     /**
-     * Проверяет, что «За месяц» показывает период до 16.12.2026.
+     * Проверяет, что «За месяц» показывает период до 16.12.2026
+     * и что задача с самым ранним дедлайном стоит первой.
      */
     @Test
     public void monthButtonShouldShowOneMonth() {
         openIntervalQuestion();
         String text = bot.handleAction(CHAT, "MONTH").get(0).getText();
         Assertions.assertTrue(text.contains("16.11.2026-16.12.2026"));
+        Assertions.assertTrue(text.contains("1. Далекая задача"),
+                "Задача с дедлайном 01.12.2026 должна быть первой по срочности");
     }
 
 

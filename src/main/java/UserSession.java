@@ -5,54 +5,95 @@ import java.util.List;
 
 /**
  * Сессия одного пользователя: состояние диалога и временные данные.
+ * Хранит также состояние пагинации и последний показанный список задач,
+ * чтобы кнопки «Пометить выполненные» работали по сквозной нумерации.
  */
 public class UserSession {
+
     /**
      * Текущее состояние диалога.
      */
     private State state;
+
     /**
      * Выбранная дата (для удаления и редактирования).
      */
     private LocalDate selectedDate;
+
     /**
      * ID задачи, с которой выполняется действие (0 = нет).
      */
     private int pendingTaskId;
+
     /**
      * Черновик новой задачи: текст.
      */
     private String pendingText;
+
     /**
      * Черновик новой задачи: время начала.
      */
     private LocalTime pendingTime;
+
     /**
      * Черновик новой задачи: дата дедлайна.
      */
     private LocalDate pendingDeadlineDate;
+
     /**
      * Черновик новой задачи: время дедлайна.
      */
     private LocalTime pendingDeadlineTime;
-    /**
-     * Последний показанный список задач с дедлайном: номер в списке
-     * на единицу больше индекса в этом списке.
-     */
-    private List<Task> deadlineTasks = new ArrayList<>();
 
     /**
-     * Создает сессию в состоянии IDLE.
+     * Последний показанный пользователю полный список задач.
+     */
+    private List<Task> displayedTasks;
+
+    /**
+     * Текущая страница списка (начиная с 1).
+     */
+    private int currentPage;
+
+    /**
+     * Всего страниц в последнем показанном списке.
+     */
+    private int totalPages;
+
+    /**
+     * Признак: показывается список задач с дедлайном.
+     */
+    private boolean deadlineList;
+
+    /**
+     * Дата, за которую показан обычный список задач.
+     */
+    private LocalDate listDate;
+
+    /**
+     * Начало интервала для списка с дедлайном.
+     */
+    private LocalDate deadlineFrom;
+
+    /**
+     * Конец интервала для списка с дедлайном.
+     */
+    private LocalDate deadlineTo;
+
+    /**
+     * Создает сессию в состоянии IDLE с пустым списком задач.
      */
     public UserSession() {
         state = State.IDLE;
         pendingTaskId = 0;
+        displayedTasks = new ArrayList<>();
+        currentPage = 1;
+        totalPages = 0;
+        deadlineList = false;
     }
 
     /**
-     * Возвращает текущее состояние диалога.
-     *
-     * @return состояние диалога, не null
+     * @return текущее состояние диалога
      */
     public State getState() {
         return state;
@@ -150,20 +191,104 @@ public class UserSession {
     }
 
     /**
-     * Возвращает последний показанный список задач с дедлайном.
+     * Возвращает последний показанный пользователю полный список задач.
      *
-     * @return задачи в порядке показа (может быть пустым, не null)
+     * @return задачи в порядке показа (не null)
      */
-    public List<Task> getDeadlineTasks() {
-        return deadlineTasks;
+    public List<Task> getDisplayedTasks() {
+        return displayedTasks;
     }
 
     /**
-     * Запоминает показанный список задач с дедлайном.
+     * Запоминает показанный список задач.
      *
-     * @param deadlineTasks задачи в порядке показа
+     * @param displayedTasks задачи в порядке показа
      */
-    public void setDeadlineTasks(List<Task> deadlineTasks) {
-        this.deadlineTasks = new ArrayList<>(deadlineTasks);
+    public void setDisplayedTasks(List<Task> displayedTasks) {
+        this.displayedTasks = new ArrayList<>(displayedTasks);
+    }
+
+    /**
+     * @return номер текущей страницы (с 1)
+     */
+    public int getCurrentPage() {
+        return currentPage;
+    }
+
+    /**
+     * @param currentPage номер текущей страницы
+     */
+    public void setCurrentPage(int currentPage) {
+        this.currentPage = currentPage;
+    }
+
+    /**
+     * @return общее количество страниц
+     */
+    public int getTotalPages() {
+        return totalPages;
+    }
+
+    /**
+     * @param totalPages общее количество страниц
+     */
+    public void setTotalPages(int totalPages) {
+        this.totalPages = totalPages;
+    }
+
+    /**
+     * @return {@code true}, если показан список задач с дедлайном
+     */
+    public boolean isDeadlineList() {
+        return deadlineList;
+    }
+
+    /**
+     * @param deadlineList признак списка с дедлайном
+     */
+    public void setDeadlineList(boolean deadlineList) {
+        this.deadlineList = deadlineList;
+    }
+
+    /**
+     * @return дата обычного списка задач
+     */
+    public LocalDate getListDate() {
+        return listDate;
+    }
+
+    /**
+     * @param listDate дата обычного списка задач
+     */
+    public void setListDate(LocalDate listDate) {
+        this.listDate = listDate;
+    }
+
+    /**
+     * @return начало интервала списка с дедлайном
+     */
+    public LocalDate getDeadlineFrom() {
+        return deadlineFrom;
+    }
+
+    /**
+     * @param deadlineFrom начало интервала
+     */
+    public void setDeadlineFrom(LocalDate deadlineFrom) {
+        this.deadlineFrom = deadlineFrom;
+    }
+
+    /**
+     * @return конец интервала списка с дедлайном
+     */
+    public LocalDate getDeadlineTo() {
+        return deadlineTo;
+    }
+
+    /**
+     * @param deadlineTo конец интервала
+     */
+    public void setDeadlineTo(LocalDate deadlineTo) {
+        this.deadlineTo = deadlineTo;
     }
 }
