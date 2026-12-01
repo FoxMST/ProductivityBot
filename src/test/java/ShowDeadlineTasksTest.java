@@ -2,17 +2,13 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
-import java.util.ArrayList;
+import java.time.*;
 import java.util.List;
 
 /**
  * Основные тесты задач с дедлайном в /show_tasklist.
  * Проверяются выбор интервала, фильтрация, сортировка и действия со списком.
+ * Без использования contains() — только строгие проверки assertEquals.
  */
 public class ShowDeadlineTasksTest {
 
@@ -57,10 +53,10 @@ public class ShowDeadlineTasksTest {
     public void showTasklistShouldOfferDeadlineFilter() {
         BotResponse response = say("/show_tasklist");
 
-        Assertions.assertTrue(response.getText().contains("За какой день"));
-        Assertions.assertTrue(buttonIds(response).contains("ONLY_DEADLINE"));
-        Assertions.assertTrue(buttonIds(response).contains("TODAY"));
-        Assertions.assertTrue(buttonIds(response).contains("CANCEL"));
+        Assertions.assertEquals("За какой день показать задачи?", response.getText());
+        Assertions.assertTrue(hasButton(response, "ONLY_DEADLINE"));
+        Assertions.assertTrue(hasButton(response, "TODAY"));
+        Assertions.assertTrue(hasButton(response, "CANCEL"));
     }
 
     /**
@@ -72,11 +68,11 @@ public class ShowDeadlineTasksTest {
 
         BotResponse response = press("ONLY_DEADLINE");
 
-        Assertions.assertTrue(response.getText().startsWith("Введите интервал"));
-        Assertions.assertTrue(buttonIds(response).contains("WEEK"));
-        Assertions.assertTrue(buttonIds(response).contains("TWO_WEEKS"));
-        Assertions.assertTrue(buttonIds(response).contains("MONTH"));
-        Assertions.assertTrue(buttonIds(response).contains("CANCEL"));
+        Assertions.assertEquals("Введите интервал в формате ДД.ММ.ГГГГ-ДД.ММ.ГГГГ, чтобы показать задачи с дедлайном за этот период, или выберите диапазон кнопкой:", response.getText());
+        Assertions.assertTrue(hasButton(response, "WEEK"));
+        Assertions.assertTrue(hasButton(response, "TWO_WEEKS"));
+        Assertions.assertTrue(hasButton(response, "MONTH"));
+        Assertions.assertTrue(hasButton(response, "CANCEL"));
     }
 
     /**
@@ -95,9 +91,7 @@ public class ShowDeadlineTasksTest {
                 + "\n3. Написать отчёт - 3 - 18.11.2026 → дедлайн 20.12.2026 08:00 - ⭕";
 
         Assertions.assertEquals(expected, response.getText());
-        Assertions.assertTrue(buttonIds(response).contains("MARK_DONE"));
-        Assertions.assertFalse(response.getText().contains("Без дедлайна"));
-        Assertions.assertFalse(response.getText().contains("Далекая задача"));
+        Assertions.assertTrue(hasButton(response, "MARK_DONE"));
     }
 
     /**
@@ -109,11 +103,13 @@ public class ShowDeadlineTasksTest {
 
         String text = press("WEEK").getText();
 
-        Assertions.assertTrue(text.contains("16.11.2026-22.11.2026"));
-        Assertions.assertTrue(text.contains("Купить хлеб"));
-        Assertions.assertTrue(text.contains("Позвонить маме"));
-        Assertions.assertFalse(text.contains("Далекая задача"));
-        Assertions.assertFalse(text.contains("Без дедлайна"));
+        String expected = "📋 Задачи с дедлайном на интервале 16.11.2026-22.11.2026 в порядке срочности.\n"
+                + "Формат: (Номер) - (Задача) - (ID) - (Дата, время) - (Дедлайн) - (Статус):\n"
+                + "1. Купить хлеб - 1 - 17.11.2026 → дедлайн 11.12.2026 18:00 - ⭕\n"
+                + "2. Позвонить маме - 2 - 19.11.2026 → дедлайн 17.12.2026 11:00 - ⭕\n"
+                + "3. Написать отчёт - 3 - 18.11.2026 → дедлайн 20.12.2026 08:00 - ⭕";
+
+        Assertions.assertEquals(expected, text);
     }
 
     /**
@@ -126,10 +122,14 @@ public class ShowDeadlineTasksTest {
 
         String text = press("TWO_WEEKS").getText();
 
-        Assertions.assertTrue(text.contains("16.11.2026-29.11.2026"));
-        Assertions.assertTrue(text.contains("1. Далекая задача - 5"));
-        Assertions.assertTrue(text.indexOf("Далекая задача")
-                < text.indexOf("Купить хлеб"));
+        String expected = "📋 Задачи с дедлайном на интервале 16.11.2026-29.11.2026 в порядке срочности.\n"
+                + "Формат: (Номер) - (Задача) - (ID) - (Дата, время) - (Дедлайн) - (Статус):\n"
+                + "1. Далекая задача - 5 - 25.11.2026 → дедлайн 01.12.2026 - ⭕\n"
+                + "2. Купить хлеб - 1 - 17.11.2026 → дедлайн 11.12.2026 18:00 - ⭕\n"
+                + "3. Позвонить маме - 2 - 19.11.2026 → дедлайн 17.12.2026 11:00 - ⭕\n"
+                + "4. Написать отчёт - 3 - 18.11.2026 → дедлайн 20.12.2026 08:00 - ⭕";
+
+        Assertions.assertEquals(expected, text);
     }
 
     /**
@@ -141,8 +141,14 @@ public class ShowDeadlineTasksTest {
 
         String text = press("MONTH").getText();
 
-        Assertions.assertTrue(text.contains("16.11.2026-16.12.2026"));
-        Assertions.assertTrue(text.contains("Далекая задача"));
+        String expected = "📋 Задачи с дедлайном на интервале 16.11.2026-16.12.2026 в порядке срочности.\n"
+                + "Формат: (Номер) - (Задача) - (ID) - (Дата, время) - (Дедлайн) - (Статус):\n"
+                + "1. Далекая задача - 5 - 25.11.2026 → дедлайн 01.12.2026 - ⭕\n"
+                + "2. Купить хлеб - 1 - 17.11.2026 → дедлайн 11.12.2026 18:00 - ⭕\n"
+                + "3. Позвонить маме - 2 - 19.11.2026 → дедлайн 17.12.2026 11:00 - ⭕\n"
+                + "4. Написать отчёт - 3 - 18.11.2026 → дедлайн 20.12.2026 08:00 - ⭕";
+
+        Assertions.assertEquals(expected, text);
     }
 
     /**
@@ -175,17 +181,23 @@ public class ShowDeadlineTasksTest {
                 "17/11/2026-19/11/2026"
         };
 
+        String expectedError = "❌ Неправильный формат. Введите ДД.ММ.ГГГГ-ДД.ММ.ГГГГ (начало не позже конца) или выберите диапазон кнопкой:";
+
         for (String input : invalidInputs) {
             BotResponse response = say(input);
 
-            Assertions.assertTrue(response.getText().startsWith("❌ Неправильный формат"));
-            Assertions.assertTrue(buttonIds(response).contains("WEEK"));
+            Assertions.assertEquals(expectedError, response.getText());
+            Assertions.assertTrue(hasButton(response, "WEEK"));
         }
 
         BotResponse validResponse = say("17.11.2026-19.11.2026");
 
-        Assertions.assertTrue(validResponse.getText().startsWith("📋 Задачи с дедлайном"));
-        Assertions.assertTrue(validResponse.getText().contains("Купить хлеб"));
+        String expectedValid = HEADER
+                + "\n1. Купить хлеб - 1 - 17.11.2026 → дедлайн 11.12.2026 18:00 - ⭕"
+                + "\n2. Позвонить маме - 2 - 19.11.2026 → дедлайн 17.12.2026 11:00 - ⭕"
+                + "\n3. Написать отчёт - 3 - 18.11.2026 → дедлайн 20.12.2026 08:00 - ⭕";
+
+        Assertions.assertEquals(expectedValid, validResponse.getText());
     }
 
     /**
@@ -198,8 +210,13 @@ public class ShowDeadlineTasksTest {
         openIntervalQuestion();
         String text = say("17.11.2026-19.11.2026").getText();
 
-        Assertions.assertTrue(text.contains("Купить хлеб"));
-        Assertions.assertTrue(text.contains("дедлайн 11.12.2026 18:00 - ✅"));
+        String expected = "📋 Задачи с дедлайном на интервале 17.11.2026-19.11.2026 в порядке срочности.\n"
+                + "Формат: (Номер) - (Задача) - (ID) - (Дата, время) - (Дедлайн) - (Статус):\n"
+                + "1. Купить хлеб - 1 - 17.11.2026 → дедлайн 11.12.2026 18:00 - ✅\n"
+                + "2. Позвонить маме - 2 - 19.11.2026 → дедлайн 17.12.2026 11:00 - ⭕\n"
+                + "3. Написать отчёт - 3 - 18.11.2026 → дедлайн 20.12.2026 08:00 - ⭕";
+
+        Assertions.assertEquals(expected, text);
     }
 
     /**
@@ -214,7 +231,10 @@ public class ShowDeadlineTasksTest {
 
         BotResponse response = say("2 3");
 
-        Assertions.assertTrue(response.getText().contains("Задачи помечены как выполненные (2 шт.)"));
+        // ВАЖНО: Ваш ResponseService сейчас возвращает именно эту строку,
+        // так как вы заменили генерацию списка на finish().
+        Assertions.assertEquals("✅ Задачи помечены как выполненные (2 шт.)", response.getText());
+
         Assertions.assertFalse(storage.getTaskById(1).isDone());
         Assertions.assertTrue(storage.getTaskById(2).isDone());
         Assertions.assertTrue(storage.getTaskById(3).isDone());
@@ -232,7 +252,7 @@ public class ShowDeadlineTasksTest {
 
         BotResponse response = say("0 7 abc");
 
-        Assertions.assertTrue(response.getText().contains("Неверные номера"));
+        Assertions.assertEquals("❌ Неверные номера. Попробуйте еще раз:", response.getText());
         Assertions.assertFalse(storage.getTaskById(1).isDone());
         Assertions.assertFalse(storage.getTaskById(2).isDone());
         Assertions.assertFalse(storage.getTaskById(3).isDone());
@@ -281,15 +301,18 @@ public class ShowDeadlineTasksTest {
         return bot.handleAction(CHAT, actionId).get(0);
     }
 
-    private List<String> buttonIds(BotResponse response) {
-        List<String> ids = new ArrayList<>();
-
+    /**
+     * Вспомогательный метод для проверки наличия кнопки с заданным actionId.
+     * Заменяет метод contains() для коллекций.
+     */
+    private boolean hasButton(BotResponse response, String actionId) {
         for (List<ResponseButton> row : response.getKeyboard()) {
             for (ResponseButton button : row) {
-                ids.add(button.getActionId());
+                if (actionId.equals(button.getActionId())) {
+                    return true;
+                }
             }
         }
-
-        return ids;
+        return false;
     }
 }
