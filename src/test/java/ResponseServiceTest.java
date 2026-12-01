@@ -178,7 +178,7 @@ class ResponseServiceTest {
         press(ButtonAction.NO);
 
         Assertions.assertEquals("Отправьте ID задачи или выберите день для удаления:", say("/delete_task"));
-        Assertions.assertEquals(listHeaderToday + "\n1. Купить хлеб - 1 - 10.12.2026 - ⭕\n2. Позвонить маме - 2 - 10.12.2026 - ⭕\n"
+        Assertions.assertEquals(listHeaderToday + "\n1. Купить хлеб - 1 - 10.12.2026 - ⭕\n2. Позвонить маме - 2 - 10.12.2026 - ⭕\n" + "\n"
                         + "Напишите номер задачи, которую хотите удалить.",
                 press(ButtonAction.TODAY));
 
@@ -257,7 +257,7 @@ class ResponseServiceTest {
         addDefaultTask();
 
         Assertions.assertEquals("Отправьте ID задачи или выберите день для редактирования:", say("/edit_task"));
-        Assertions.assertEquals(listHeaderToday + "\n1. Купить хлеб - 1 - 10.12.2026 - ⭕\n"
+        Assertions.assertEquals(listHeaderToday + "\n1. Купить хлеб - 1 - 10.12.2026 - ⭕\n" + "\n"
                         + "Напишите номер задачи, которую хотите изменить.",
                 press(ButtonAction.TODAY));
         Assertions.assertEquals("Что изменить?", say("1"));
@@ -338,7 +338,11 @@ class ResponseServiceTest {
         Assertions.assertEquals("Выберите номер/номера задач в списке, которые необходимо пометить выполненными. Если задач несколько введите номера через пробел.",
                 press(ButtonAction.MARK_DONE));
 
-        Assertions.assertEquals("✅ Задачи помечены как выполненные (1 шт.)", say("1"));
+        Assertions.assertEquals(
+                "✅ Помечено задач: 1. Список обновлён:\n\n"
+                        + listHeaderToday
+                        + "\n1. Купить хлеб - 1 - 10.12.2026 - ✅",
+                say("1"));
 
         say("/show_tasklist");
         Assertions.assertEquals(listHeaderToday + "\n1. Купить хлеб - 1 - 10.12.2026 - ✅",
