@@ -10,8 +10,7 @@ import java.util.List;
 
 /**
  * Discord-адаптер для существующей логики ResponseService.
- * Текстовые команды обрабатываются так же, как в Telegram,
- * а ResponseButton преобразуются в кнопки Discord.
+ * Текстовые команды обрабатываются так же, как в Telegram
  */
 public class ProductivityDiscordBot extends ListenerAdapter {
 

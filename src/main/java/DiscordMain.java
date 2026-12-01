@@ -4,8 +4,8 @@ import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.requests.GatewayIntent;
 
 /**
- * Отдельная точка запуска бота в Discord.
- * TelegramMain/Main остается без изменений.
+ * Точка запуска бота в Discord.
+ *
  */
 public class DiscordMain {
 

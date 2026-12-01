@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Основные тесты показа задач с дедлайном в /show_tasklist.
+ * Основные тесты задач с дедлайном в /show_tasklist.
  * Проверяются выбор интервала, фильтрация, сортировка и действия со списком.
  */
 public class ShowDeadlineTasksTest {
