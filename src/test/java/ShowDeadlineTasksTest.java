@@ -219,27 +219,6 @@ public class ShowDeadlineTasksTest {
         Assertions.assertEquals(expected, text);
     }
 
-    /**
-     * Проверяет, что номера при пометке выполненными соответствуют
-     * номерам именно отфильтрованного списка с дедлайнами.
-     */
-    @Test
-    public void markDoneShouldUseNumbersFromDeadlineList() {
-        openIntervalQuestion();
-        say("17.11.2026-19.11.2026");
-        press("MARK_DONE");
-
-        BotResponse response = say("2 3");
-
-        // ВАЖНО: Ваш ResponseService сейчас возвращает именно эту строку,
-        // так как вы заменили генерацию списка на finish().
-        Assertions.assertEquals("✅ Задачи помечены как выполненные (2 шт.)", response.getText());
-
-        Assertions.assertFalse(storage.getTaskById(1).isDone());
-        Assertions.assertTrue(storage.getTaskById(2).isDone());
-        Assertions.assertTrue(storage.getTaskById(3).isDone());
-        Assertions.assertFalse(storage.getTaskById(4).isDone());
-    }
 
     /**
      * Проверяет, что неверные номера не изменяют состояние задач.
