@@ -1,10 +1,6 @@
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Хранилище задач в оперативной памяти.
@@ -80,6 +76,33 @@ public class TaskStorage {
         return tasks == null
                 ? new ArrayList<>()
                 : new ArrayList<>(tasks);
+    }
+
+    /**
+     * Возвращает задачи, назначенные на даты указанного интервала.
+     * Интервал включается с обеих сторон. Задачи упорядочены по дате,
+     * затем по идентификатору.
+     *
+     * @param from первая дата интервала (включительно)
+     * @param to   последняя дата интервала (включительно)
+     * @return список задач (может быть пустым)
+     */
+    public List<Task> getTasksByDateRange(LocalDate from, LocalDate to) {
+        List<Task> result = new ArrayList<>();
+        for (Task task : tasksById.values()) {
+            LocalDate date = task.getDate();
+            if (date == null) {
+                continue;
+            }
+            if (date.isBefore(from) || date.isAfter(to)) {
+                continue;
+            }
+            result.add(task);
+        }
+        result.sort(Comparator
+                .comparing(Task::getDate)
+                .thenComparingInt(Task::getId));
+        return result;
     }
 
     /**

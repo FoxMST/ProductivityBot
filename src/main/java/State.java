@@ -102,5 +102,13 @@ public enum State {
      * Ожидание номеров из списка задач с дедлайном, которые нужно пометить
      * выполненными.
      */
-    DEADLINE_MARK_WAIT_NUMBERS
+    DEADLINE_MARK_WAIT_NUMBERS,
+    /**
+     * Ожидание выбора периода статистики.
+     */
+    STAT_WAIT_PERIOD,
+    /**
+     * Ожидание ввода произвольного периода статистики.
+     */
+    STAT_WAIT_CUSTOM_PERIOD
 }

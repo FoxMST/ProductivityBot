@@ -10,8 +10,8 @@ import java.util.*;
  * Формирует ответы на команды и произвольные сообщения.
  * Реализует логику конечного автомата (FSM) для ведения диалогов.
  * Поддерживает пагинацию списков задач (по 10 на страницу),
- * ведение множества диалогов одновременно (сессии по chatId)
- * и команду быстрого наполнения демо-задачами.
+ * ведение множества диалогов одновременно (сессии по chatId),
+ * команду быстрого наполнения демо-задачами и команду статистики /stat.
  */
 public class ResponseService {
 
@@ -47,6 +47,7 @@ public class ResponseService {
             + "/edit_task — изменить задачу\n"
             + "/delete_task — удалить задачу\n"
             + "/mark_as_done — отметить выполненные на сегодня\n"
+            + "/stat — статистика выполнения задач\n"
             + "/demo_fill — заполнить демо-задачами (для проверки пагинации)\n"
             + "Во время любой команды можно нажать ❌ Отмена.\n"
             + "Просто напиши что-нибудь — я повторю.";
@@ -99,6 +100,26 @@ public class ResponseService {
                     + "номера через пробел.";
 
     /**
+     * Запрос интервала дат для произвольного периода статистики.
+     */
+    private static final String ASK_STAT_INTERVAL_MESSAGE =
+            "Введите интервал в формате ДД.ММ.ГГГГ-ДД.ММ.ГГГГ, "
+                    + "чтобы показать статистику за этот период";
+
+    /**
+     * Сообщение об ошибке формата даты статистики.
+     */
+    private static final String BAD_STAT_DATE_MESSAGE =
+            "❌ Неправильный формат. Введите ДД.ММ.ГГГГ-ДД.ММ.ГГГГ";
+
+    /**
+     * Сообщение об ошибке обратного интервала статистики.
+     */
+    private static final String BAD_STAT_RANGE_MESSAGE =
+            "❌ Неправильный формат. Введите ДД.ММ.ГГГГ-ДД.ММ.ГГГГ "
+                    + "(начало не позже конца)";
+
+    /**
      * Контекст выполняемой команды.
      */
     private enum Flow {
@@ -137,6 +158,11 @@ public class ResponseService {
      */
     private final DateTimeFormatter timeFormat;
     /**
+     * Форматтер для ввода дат статистики: принимает день и месяц
+     * как с ведущим нулём, так и без него (например, 07.12.2026 и 7.12.2026).
+     */
+    private final DateTimeFormatter statDateFormat;
+    /**
      * Множество доступных текстовых команд.
      */
     private final Set<String> commands;
@@ -167,9 +193,11 @@ public class ResponseService {
         this.storage = storage;
         this.dateFormat = DateTimeFormatter.ofPattern("dd.MM.uuuu").withResolverStyle(ResolverStyle.STRICT);
         this.timeFormat = DateTimeFormatter.ofPattern("HH:mm");
+        this.statDateFormat = DateTimeFormatter.ofPattern("d.M.uuuu").withResolverStyle(ResolverStyle.STRICT);
         this.commands = new HashSet<>(Arrays.asList(
                 "/start", "/help", "/add_task", "/show_tasklist",
-                "/delete_task", "/edit_task", "/mark_as_done", DEMO_COMMAND));
+                "/delete_task", "/edit_task", "/mark_as_done", "/stat",
+                DEMO_COMMAND));
         this.buttons = new Button();
         this.sessions = new HashMap<>();
     }
@@ -216,6 +244,11 @@ public class ResponseService {
                 return handleMarkDoneNumbers(s, text);
             case SHOW_DEADLINE_WAIT_INTERVAL:
                 return handleDeadlineInterval(s, text);
+            case STAT_WAIT_PERIOD:
+                return reply(buttons.statPeriodChoice(
+                        "Выберите период кнопками или нажмите ❌ Отмена."));
+            case STAT_WAIT_CUSTOM_PERIOD:
+                return handleStatisticsInterval(s, text);
             case IDLE:
                 return reply(new BotResponse("Вы ввели: «" + text + "»"));
             case SHOW_TASKLIST_WAIT_CUSTOM_DATE:
@@ -247,6 +280,25 @@ public class ResponseService {
 
         if (action == ButtonAction.CANCEL && state != State.IDLE) {
             return finish(s, CANCEL_MESSAGE);
+        }
+
+        if (state == State.STAT_WAIT_PERIOD && action != null) {
+            LocalDate today = LocalDate.now(clock);
+            if (action == ButtonAction.STAT_TODAY) {
+                return showStatistics(s, today, today);
+            }
+            if (action == ButtonAction.STAT_LAST_7_DAYS) {
+                return showStatistics(s, today.minusDays(6), today);
+            }
+            if (action == ButtonAction.STAT_THIS_MONTH) {
+                return showStatistics(s,
+                        today.withDayOfMonth(1),
+                        today.withDayOfMonth(today.lengthOfMonth()));
+            }
+            if (action == ButtonAction.STAT_CUSTOM_PERIOD) {
+                return ask(s, State.STAT_WAIT_CUSTOM_PERIOD,
+                        buttons.cancel(ASK_STAT_INTERVAL_MESSAGE));
+            }
         }
 
         if (action == ButtonAction.PREV_PAGE
@@ -375,6 +427,9 @@ public class ResponseService {
                         buttons.dayChoice("Отправьте ID задачи или выберите день для удаления:"));
             case "/mark_as_done":
                 return showDay(s, LocalDate.now(clock), Flow.MARK_DONE);
+            case "/stat":
+                return ask(s, State.STAT_WAIT_PERIOD,
+                        buttons.statPeriodChoice("За какой период показать статистику?"));
             case DEMO_COMMAND:
                 return fillDemoTasks(s);
             default:
@@ -638,6 +693,132 @@ public class ResponseService {
         } catch (DateTimeParseException e) {
             return reply(buttons.intervalChoice(BAD_INTERVAL_MESSAGE));
         }
+    }
+
+    /**
+     * Обрабатывает ввод произвольного периода статистики.
+     * Принимает день и месяц как с ведущим нулём, так и без него.
+     *
+     * @param s    сессия пользователя
+     * @param text интервал в формате ДД.ММ.ГГГГ-ДД.ММ.ГГГГ
+     * @return ответы бота
+     */
+    private List<BotResponse> handleStatisticsInterval(UserSession s, String text) {
+        String[] parts = text.trim().split("-", 2);
+        if (parts.length != 2) {
+            return reply(buttons.cancel(BAD_STAT_DATE_MESSAGE));
+        }
+        try {
+            LocalDate from = LocalDate.parse(parts[0].trim(), statDateFormat);
+            LocalDate to = LocalDate.parse(parts[1].trim(), statDateFormat);
+            if (to.isBefore(from)) {
+                return reply(buttons.cancel(BAD_STAT_RANGE_MESSAGE));
+            }
+            return showStatistics(s, from, to);
+        } catch (DateTimeParseException e) {
+            return reply(buttons.cancel(BAD_STAT_DATE_MESSAGE));
+        }
+    }
+
+    /**
+     * Формирует статистику выполнения задач за указанный период.
+     * Период включается с обеих сторон.
+     *
+     * @param s    сессия пользователя
+     * @param from первая дата периода
+     * @param to   последняя дата периода
+     * @return ответы бота
+     */
+    private List<BotResponse> showStatistics(UserSession s, LocalDate from, LocalDate to) {
+        List<Task> tasks = storage.getTasksByDateRange(from, to);
+        String period = dateFormat.format(from) + "-" + dateFormat.format(to);
+
+        if (tasks.isEmpty()) {
+            return finish(s, "📊 Статистика задач за " + period
+                    + ": статистика отсутствует.");
+        }
+
+        int total = tasks.size();
+        int done = 0;
+        int notDone = 0;
+        int overdue = 0;
+
+        LocalDate today = LocalDate.now(clock);
+        LocalTime nowTime = LocalTime.now(clock);
+        TreeMap<LocalDate, Integer> doneByDate = new TreeMap<>();
+
+        for (Task task : tasks) {
+            if (task.isDone()) {
+                done++;
+                Integer current = doneByDate.get(task.getDate());
+                if (current == null) {
+                    current = 0;
+                }
+                doneByDate.put(task.getDate(), current + 1);
+            } else {
+                notDone++;
+            }
+            if (isOverdue(task, today, nowTime)) {
+                overdue++;
+            }
+        }
+
+        int percent = (int) Math.round(done * 100.0 / total);
+
+        LocalDate bestDate = null;
+        int bestCount = 0;
+        for (Map.Entry<LocalDate, Integer> entry : doneByDate.entrySet()) {
+            if (entry.getValue() > bestCount) {
+                bestCount = entry.getValue();
+                bestDate = entry.getKey();
+            }
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("📊 Статистика задач за ").append(period).append(":\n");
+        sb.append("💬 Всего задач было: ").append(total).append("\n");
+        sb.append("✅ Выполнено: ").append(done).append("\n");
+        sb.append("⭕ Не выполнено: ").append(notDone).append("\n");
+        sb.append("⚠️ Просрочено: ").append(overdue).append("\n");
+        sb.append("🏹 Процент выполнения: ").append(percent).append("%.\n");
+
+        if (bestDate == null) {
+            sb.append("📌 Первый самый продуктивный день: нет выполненных задач.");
+        } else {
+            sb.append("📌 Первый самый продуктивный день: ")
+                    .append(dateFormat.format(bestDate))
+                    .append(" (").append(bestCount).append(" задач).");
+        }
+
+        return finish(s, sb.toString());
+    }
+
+    /**
+     * Проверяет, является ли задача просроченной на указанный момент.
+     * Если у дедлайна нет времени, задача считается просроченной
+     * только после наступления следующего дня.
+     *
+     * @param task    задача
+     * @param today   текущая дата
+     * @param nowTime текущее время
+     * @return {@code true}, если задача не выполнена и дедлайн уже прошёл
+     */
+    private boolean isOverdue(Task task, LocalDate today, LocalTime nowTime) {
+        if (task.isDone()) {
+            return false;
+        }
+        LocalDate deadlineDate = task.getDeadlineDate();
+        if (deadlineDate == null) {
+            return false;
+        }
+        if (deadlineDate.isBefore(today)) {
+            return true;
+        }
+        if (deadlineDate.isAfter(today)) {
+            return false;
+        }
+        LocalTime deadlineTime = task.getDeadlineTime();
+        return deadlineTime != null && deadlineTime.isBefore(nowTime);
     }
 
     /**
