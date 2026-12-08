@@ -1,13 +1,18 @@
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
+import org.telegram.telegrambots.meta.api.methods.GetFile;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageReplyMarkup;
 import org.telegram.telegrambots.meta.api.objects.CallbackQuery;
+import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.api.objects.Update;
+import org.telegram.telegrambots.meta.api.objects.Voice;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,6 +24,12 @@ import java.util.List;
 public class ProductivityTelegramBot extends TelegramLongPollingBot {
 
     /**
+     * Максимальная длительность голосового сообщения в секундах
+     * (ограничение синхронного распознавания).
+     */
+    private static final int MAX_VOICE_SECONDS = 30;
+
+    /**
      * Имя бота в Telegram.
      */
     private final String username;
@@ -26,17 +37,34 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
      * Логика формирования ответов.
      */
     private final ResponseService botLogic;
+    /**
+     * Распознавание речи для голосового ввода (null, если не настроено).
+     */
+    private final VoiceRecognizer recognizer;
 
     /**
-     * Создает Telegram-адаптер с указанными учётными данными:
+     * Создает Telegram-адаптер без голосового ввода.
      *
      * @param token    токен бота
      * @param username имя бота
      */
     public ProductivityTelegramBot(String token, String username) {
+        this(token, username, null);
+    }
+
+    /**
+     * Создает Telegram-адаптер с указанными учётными данными:
+     *
+     * @param token      токен бота
+     * @param username   имя бота
+     * @param recognizer распознавание речи или null, если голосовой ввод отключен
+     */
+    public ProductivityTelegramBot(String token, String username,
+                                   VoiceRecognizer recognizer) {
         super(token);
         this.username = username;
         this.botLogic = new ResponseService();
+        this.recognizer = recognizer;
     }
 
     @Override
@@ -49,8 +77,55 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
         if (update.hasMessage() && update.getMessage().hasText()) {
             long chatId = update.getMessage().getChatId();
             send(chatId, botLogic.handleMessage(chatId, update.getMessage().getText()));
+        } else if (update.hasMessage() && update.getMessage().hasVoice()) {
+            handleVoice(update.getMessage());
         } else if (update.hasCallbackQuery()) {
             handleCallback(update.getCallbackQuery());
+        }
+    }
+
+    /**
+     * Обрабатывает голосовое сообщение: скачивает запись, распознает речь
+     * и передает текст в логику бота. При ошибке сообщает о ней пользователю.
+     */
+    private void handleVoice(Message message) {
+        long chatId = message.getChatId();
+        Voice voice = message.getVoice();
+        if (recognizer == null) {
+            send(chatId, botLogic.handleVoiceError(chatId,
+                    "Голосовой ввод не настроен."));
+            return;
+        }
+        Integer duration = voice.getDuration();
+        if (duration != null && duration > MAX_VOICE_SECONDS) {
+            send(chatId, botLogic.handleVoiceError(chatId,
+                    "Сообщение длиннее " + MAX_VOICE_SECONDS + " секунд."));
+            return;
+        }
+        try {
+            String text = recognizer.recognize(downloadVoice(voice));
+            send(chatId, botLogic.handleVoiceText(chatId, text));
+        } catch (TelegramApiException | IOException | IllegalArgumentException e) {
+            System.err.println("Не удалось распознать голосовое сообщение в чате "
+                    + chatId + ": " + e.getMessage());
+            send(chatId, botLogic.handleVoiceError(chatId,
+                    "Не удалось распознать голосовое сообщение."));
+        }
+    }
+
+    /**
+     * Скачивает голосовое сообщение с серверов Telegram.
+     *
+     * @param voice голосовое сообщение
+     * @return содержимое записи (OGG/Opus)
+     * @throws TelegramApiException если Telegram не отдал файл
+     * @throws IOException          если чтение файла не удалось
+     */
+    private byte[] downloadVoice(Voice voice) throws TelegramApiException, IOException {
+        org.telegram.telegrambots.meta.api.objects.File file =
+                execute(new GetFile(voice.getFileId()));
+        try (InputStream stream = downloadFileAsStream(file)) {
+            return stream.readAllBytes();
         }
     }
 

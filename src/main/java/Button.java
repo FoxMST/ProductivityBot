@@ -95,6 +95,37 @@ public class Button {
     }
 
     /**
+     * Создает ответ с выбором периода статистики:
+     * Сегодня, Последние 7 дней, Этот месяц, Выбрать период и Отмена.
+     *
+     * @param text текст сообщения
+     * @return ответ с кнопками выбора периода
+     */
+    public BotResponse statPeriodChoice(String text) {
+        return new BotResponse(text, rows(
+                row(
+                        button(ButtonAction.STAT_TODAY),
+                        button(ButtonAction.STAT_LAST_7_DAYS)),
+                row(
+                        button(ButtonAction.STAT_THIS_MONTH),
+                        button(ButtonAction.STAT_CUSTOM_PERIOD),
+                        button(ButtonAction.CANCEL))));
+    }
+
+    /**
+     * Создает ответ с запросом текста задачи: кнопка записи голосового
+     * сообщения и кнопка отмены.
+     *
+     * @param text текст сообщения
+     * @return ответ с кнопками «Записать голосовое сообщение» и «Отмена»
+     */
+    public BotResponse textInputWithVoice(String text) {
+        return new BotResponse(text, rows(
+                row(button(ButtonAction.RECORD_VOICE)),
+                row(button(ButtonAction.CANCEL))));
+    }
+
+    /**
      * @param id идентификатор из нажатой кнопки @return действие или null
      */
     public ButtonAction fromId(String id) {

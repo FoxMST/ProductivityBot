@@ -10,8 +10,8 @@ import java.util.*;
  * Формирует ответы на команды и произвольные сообщения.
  * Реализует логику конечного автомата (FSM) для ведения диалогов.
  * Поддерживает пагинацию списков задач (по 10 на страницу),
- * ведение множества диалогов одновременно (сессии по chatId)
- * и команду быстрого наполнения демо-задачами.
+ * ведение множества диалогов одновременно (сессии по chatId),
+ * команду быстрого наполнения демо-задачами и команду статистики /stat.
  */
 public class ResponseService {
 
@@ -47,6 +47,7 @@ public class ResponseService {
             + "/edit_task — изменить задачу\n"
             + "/delete_task — удалить задачу\n"
             + "/mark_as_done — отметить выполненные на сегодня\n"
+            + "/stat — статистика выполнения задач\n"
             + "/demo_fill — заполнить демо-задачами (для проверки пагинации)\n"
             + "Во время любой команды можно нажать ❌ Отмена.\n"
             + "Просто напиши что-нибудь — я повторю.";
@@ -91,12 +92,55 @@ public class ResponseService {
                     + "(начало не позже конца) или выберите диапазон кнопкой:";
 
     /**
+     * Запрос даты новой задачи.
+     */
+    private static final String ASK_DATE_MESSAGE = "📅 Введите дату задачи (ДД.ММ.ГГГГ)";
+
+    /**
+     * Просьба отправить голосовое сообщение.
+     */
+    private static final String ASK_VOICE_MESSAGE = "🎙️ Отправьте голосовое сообщение";
+
+    /**
+     * Подсказка, если голосовое сообщение пришло не вовремя.
+     */
+    private static final String VOICE_NOT_EXPECTED_MESSAGE =
+            "🎙️ Голосовое сообщение принимается при добавлении задачи: "
+                    + "введите /add_task и нажмите «Записать голосовое сообщение».";
+
+    /**
+     * Сообщение, если в голосовом сообщении не нашлось речи.
+     */
+    private static final String VOICE_NO_SPEECH_MESSAGE =
+            "🎙️ Не удалось разобрать речь. Отправьте голосовое сообщение еще раз:";
+
+    /**
      * Запрос номеров задач для пометки выполненными.
      */
     private static final String ASK_DONE_MESSAGE =
             "Выберите номер/номера задач в списке, которые необходимо "
                     + "пометить выполненными. Если задач несколько введите "
                     + "номера через пробел.";
+
+    /**
+     * Запрос интервала дат для произвольного периода статистики.
+     */
+    private static final String ASK_STAT_INTERVAL_MESSAGE =
+            "Введите интервал в формате ДД.ММ.ГГГГ-ДД.ММ.ГГГГ, "
+                    + "чтобы показать статистику за этот период";
+
+    /**
+     * Сообщение об ошибке формата даты статистики.
+     */
+    private static final String BAD_STAT_DATE_MESSAGE =
+            "❌ Неправильный формат. Введите ДД.ММ.ГГГГ-ДД.ММ.ГГГГ";
+
+    /**
+     * Сообщение об ошибке обратного интервала статистики.
+     */
+    private static final String BAD_STAT_RANGE_MESSAGE =
+            "❌ Неправильный формат. Введите ДД.ММ.ГГГГ-ДД.ММ.ГГГГ "
+                    + "(начало не позже конца)";
 
     /**
      * Контекст выполняемой команды.
@@ -137,6 +181,11 @@ public class ResponseService {
      */
     private final DateTimeFormatter timeFormat;
     /**
+     * Форматтер для ввода дат статистики: принимает день и месяц
+     * как с ведущим нулём, так и без него (например, 07.12.2026 и 7.12.2026).
+     */
+    private final DateTimeFormatter statDateFormat;
+    /**
      * Множество доступных текстовых команд.
      */
     private final Set<String> commands;
@@ -167,9 +216,11 @@ public class ResponseService {
         this.storage = storage;
         this.dateFormat = DateTimeFormatter.ofPattern("dd.MM.uuuu").withResolverStyle(ResolverStyle.STRICT);
         this.timeFormat = DateTimeFormatter.ofPattern("HH:mm");
+        this.statDateFormat = DateTimeFormatter.ofPattern("d.M.uuuu").withResolverStyle(ResolverStyle.STRICT);
         this.commands = new HashSet<>(Arrays.asList(
                 "/start", "/help", "/add_task", "/show_tasklist",
-                "/delete_task", "/edit_task", "/mark_as_done", DEMO_COMMAND));
+                "/delete_task", "/edit_task", "/mark_as_done", "/stat",
+                DEMO_COMMAND));
         this.buttons = new Button();
         this.sessions = new HashMap<>();
     }
@@ -216,6 +267,11 @@ public class ResponseService {
                 return handleMarkDoneNumbers(s, text);
             case SHOW_DEADLINE_WAIT_INTERVAL:
                 return handleDeadlineInterval(s, text);
+            case STAT_WAIT_PERIOD:
+                return reply(buttons.statPeriodChoice(
+                        "Выберите период кнопками или нажмите ❌ Отмена."));
+            case STAT_WAIT_CUSTOM_PERIOD:
+                return handleStatisticsInterval(s, text);
             case IDLE:
                 return reply(new BotResponse("Вы ввели: «" + text + "»"));
             case SHOW_TASKLIST_WAIT_CUSTOM_DATE:
@@ -247,6 +303,25 @@ public class ResponseService {
 
         if (action == ButtonAction.CANCEL && state != State.IDLE) {
             return finish(s, CANCEL_MESSAGE);
+        }
+
+        if (state == State.STAT_WAIT_PERIOD && action != null) {
+            LocalDate today = LocalDate.now(clock);
+            if (action == ButtonAction.STAT_TODAY) {
+                return showStatistics(s, today, today);
+            }
+            if (action == ButtonAction.STAT_LAST_7_DAYS) {
+                return showStatistics(s, today.minusDays(6), today);
+            }
+            if (action == ButtonAction.STAT_THIS_MONTH) {
+                return showStatistics(s,
+                        today.withDayOfMonth(1),
+                        today.withDayOfMonth(today.lengthOfMonth()));
+            }
+            if (action == ButtonAction.STAT_CUSTOM_PERIOD) {
+                return ask(s, State.STAT_WAIT_CUSTOM_PERIOD,
+                        buttons.cancel(ASK_STAT_INTERVAL_MESSAGE));
+            }
         }
 
         if (action == ButtonAction.PREV_PAGE
@@ -329,6 +404,21 @@ public class ResponseService {
             return ask(s, State.DEADLINE_MARK_WAIT_NUMBERS, buttons.cancel(ASK_DONE_MESSAGE));
         }
 
+        if (state == State.ADD_TASK_WAIT_TEXT && action == ButtonAction.RECORD_VOICE) {
+            return ask(s, State.ADD_TASK_WAIT_VOICE, buttons.cancel(ASK_VOICE_MESSAGE));
+        }
+
+        if (state == State.ADD_TASK_CONFIRM_VOICE) {
+            if (action == ButtonAction.YES) {
+                return ask(s, State.ADD_TASK_WAIT_DATE,
+                        buttons.cancel(ASK_DATE_MESSAGE));
+            }
+            if (action == ButtonAction.NO) {
+                return ask(s, State.ADD_TASK_WAIT_VOICE,
+                        buttons.cancel(ASK_VOICE_MESSAGE));
+            }
+        }
+
         if (isDayChoiceState(state) && action != null) {
             Flow flow = flowOf(state);
             switch (action) {
@@ -352,6 +442,54 @@ public class ResponseService {
     }
 
     /**
+     * Обрабатывает распознанный текст голосового сообщения. Принимается,
+     * пока бот ждет текст новой задачи (после /add_task); в других состояниях
+     * бот подсказывает, как пользоваться голосовым вводом.
+     *
+     * @param chatId         ID чата пользователя
+     * @param recognizedText текст, распознанный из голосового сообщения
+     * @return вопрос «Правильно ли сформулирована задача?» с кнопками Да/Нет/Отмена,
+     * просьба записать сообщение еще раз (если речи не нашлось)
+     * или подсказка (если голосовое пришло не вовремя)
+     */
+    public synchronized List<BotResponse> handleVoiceText(long chatId,
+                                                          String recognizedText) {
+        UserSession s = sessions.computeIfAbsent(chatId, id -> new UserSession());
+        State state = s.getState();
+        if (state != State.ADD_TASK_WAIT_TEXT && state != State.ADD_TASK_WAIT_VOICE) {
+            return reply(new BotResponse(VOICE_NOT_EXPECTED_MESSAGE));
+        }
+        if (recognizedText == null || recognizedText.isBlank()) {
+            return ask(s, State.ADD_TASK_WAIT_VOICE,
+                    buttons.cancel(VOICE_NO_SPEECH_MESSAGE));
+        }
+        s.setPendingText(recognizedText.trim());
+        return ask(s, State.ADD_TASK_CONFIRM_VOICE, buttons.yesNo(
+                "🗳️ Правильно ли сформулирована задача? Если выберете нет, "
+                        + "то я предложу перезаписать аудио:\n“"
+                        + s.getPendingText() + "”"));
+    }
+
+    /**
+     * Сообщает пользователю, что голосовое сообщение обработать не удалось
+     * (слишком длинное, ошибка скачивания или распознавания). Если бот ждет
+     * голосовое сообщение, состояние сохраняется, и его можно записать заново.
+     *
+     * @param chatId  ID чата пользователя
+     * @param problem что именно пошло не так, текст для пользователя
+     * @return сообщение с кнопкой отмены, а вне добавления задачи — просто сообщение
+     */
+    public synchronized List<BotResponse> handleVoiceError(long chatId, String problem) {
+        UserSession s = sessions.computeIfAbsent(chatId, id -> new UserSession());
+        State state = s.getState();
+        if (state != State.ADD_TASK_WAIT_TEXT && state != State.ADD_TASK_WAIT_VOICE) {
+            return reply(new BotResponse(VOICE_NOT_EXPECTED_MESSAGE));
+        }
+        return ask(s, State.ADD_TASK_WAIT_VOICE, buttons.cancel(
+                "❌ " + problem + " Отправьте голосовое сообщение еще раз:"));
+    }
+
+    /**
      * Запускает выполнение команды.
      *
      * @param command команда
@@ -366,7 +504,8 @@ public class ResponseService {
             case "/help":
                 return reply(new BotResponse(HELP_MESSAGE));
             case "/add_task":
-                return ask(s, State.ADD_TASK_WAIT_TEXT, buttons.cancel("📝 Введите текст задачи"));
+                return ask(s, State.ADD_TASK_WAIT_TEXT,
+                        buttons.textInputWithVoice("📝 Введите текст задачи"));
             case "/show_tasklist":
                 return ask(s, State.SHOW_TASKLIST_WAIT_DATE,
                         buttons.showDayChoice("За какой день показать задачи?"));
@@ -375,6 +514,9 @@ public class ResponseService {
                         buttons.dayChoice("Отправьте ID задачи или выберите день для удаления:"));
             case "/mark_as_done":
                 return showDay(s, LocalDate.now(clock), Flow.MARK_DONE);
+            case "/stat":
+                return ask(s, State.STAT_WAIT_PERIOD,
+                        buttons.statPeriodChoice("За какой период показать статистику?"));
             case DEMO_COMMAND:
                 return fillDemoTasks(s);
             default:
@@ -638,6 +780,132 @@ public class ResponseService {
         } catch (DateTimeParseException e) {
             return reply(buttons.intervalChoice(BAD_INTERVAL_MESSAGE));
         }
+    }
+
+    /**
+     * Обрабатывает ввод произвольного периода статистики.
+     * Принимает день и месяц как с ведущим нулём, так и без него.
+     *
+     * @param s    сессия пользователя
+     * @param text интервал в формате ДД.ММ.ГГГГ-ДД.ММ.ГГГГ
+     * @return ответы бота
+     */
+    private List<BotResponse> handleStatisticsInterval(UserSession s, String text) {
+        String[] parts = text.trim().split("-", 2);
+        if (parts.length != 2) {
+            return reply(buttons.cancel(BAD_STAT_DATE_MESSAGE));
+        }
+        try {
+            LocalDate from = LocalDate.parse(parts[0].trim(), statDateFormat);
+            LocalDate to = LocalDate.parse(parts[1].trim(), statDateFormat);
+            if (to.isBefore(from)) {
+                return reply(buttons.cancel(BAD_STAT_RANGE_MESSAGE));
+            }
+            return showStatistics(s, from, to);
+        } catch (DateTimeParseException e) {
+            return reply(buttons.cancel(BAD_STAT_DATE_MESSAGE));
+        }
+    }
+
+    /**
+     * Формирует статистику выполнения задач за указанный период.
+     * Период включается с обеих сторон.
+     *
+     * @param s    сессия пользователя
+     * @param from первая дата периода
+     * @param to   последняя дата периода
+     * @return ответы бота
+     */
+    private List<BotResponse> showStatistics(UserSession s, LocalDate from, LocalDate to) {
+        List<Task> tasks = storage.getTasksByDateRange(from, to);
+        String period = dateFormat.format(from) + "-" + dateFormat.format(to);
+
+        if (tasks.isEmpty()) {
+            return finish(s, "📊 Статистика задач за " + period
+                    + ": статистика отсутствует.");
+        }
+
+        int total = tasks.size();
+        int done = 0;
+        int notDone = 0;
+        int overdue = 0;
+
+        LocalDate today = LocalDate.now(clock);
+        LocalTime nowTime = LocalTime.now(clock);
+        TreeMap<LocalDate, Integer> doneByDate = new TreeMap<>();
+
+        for (Task task : tasks) {
+            if (task.isDone()) {
+                done++;
+                Integer current = doneByDate.get(task.getDate());
+                if (current == null) {
+                    current = 0;
+                }
+                doneByDate.put(task.getDate(), current + 1);
+            } else {
+                notDone++;
+            }
+            if (isOverdue(task, today, nowTime)) {
+                overdue++;
+            }
+        }
+
+        int percent = (int) Math.round(done * 100.0 / total);
+
+        LocalDate bestDate = null;
+        int bestCount = 0;
+        for (Map.Entry<LocalDate, Integer> entry : doneByDate.entrySet()) {
+            if (entry.getValue() > bestCount) {
+                bestCount = entry.getValue();
+                bestDate = entry.getKey();
+            }
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("📊 Статистика задач за ").append(period).append(":\n");
+        sb.append("💬 Всего задач было: ").append(total).append("\n");
+        sb.append("✅ Выполнено: ").append(done).append("\n");
+        sb.append("⭕ Не выполнено: ").append(notDone).append("\n");
+        sb.append("⚠️ Просрочено: ").append(overdue).append("\n");
+        sb.append("🏹 Процент выполнения: ").append(percent).append("%.\n");
+
+        if (bestDate == null) {
+            sb.append("📌 Первый самый продуктивный день: нет выполненных задач.");
+        } else {
+            sb.append("📌 Первый самый продуктивный день: ")
+                    .append(dateFormat.format(bestDate))
+                    .append(" (").append(bestCount).append(" задач).");
+        }
+
+        return finish(s, sb.toString());
+    }
+
+    /**
+     * Проверяет, является ли задача просроченной на указанный момент.
+     * Если у дедлайна нет времени, задача считается просроченной
+     * только после наступления следующего дня.
+     *
+     * @param task    задача
+     * @param today   текущая дата
+     * @param nowTime текущее время
+     * @return {@code true}, если задача не выполнена и дедлайн уже прошёл
+     */
+    private boolean isOverdue(Task task, LocalDate today, LocalTime nowTime) {
+        if (task.isDone()) {
+            return false;
+        }
+        LocalDate deadlineDate = task.getDeadlineDate();
+        if (deadlineDate == null) {
+            return false;
+        }
+        if (deadlineDate.isBefore(today)) {
+            return true;
+        }
+        if (deadlineDate.isAfter(today)) {
+            return false;
+        }
+        LocalTime deadlineTime = task.getDeadlineTime();
+        return deadlineTime != null && deadlineTime.isBefore(nowTime);
     }
 
     /**
