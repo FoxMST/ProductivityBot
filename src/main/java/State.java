@@ -110,5 +110,13 @@ public enum State {
     /**
      * Ожидание ввода произвольного периода статистики.
      */
-    STAT_WAIT_CUSTOM_PERIOD
+    STAT_WAIT_CUSTOM_PERIOD,
+    /**
+     * Ожидание голосового сообщения с текстом новой задачи.
+     */
+    ADD_TASK_WAIT_VOICE,
+    /**
+     * Вопрос «правильно ли распознан текст задачи?».
+     */
+    ADD_TASK_CONFIRM_VOICE
 }

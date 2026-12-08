@@ -113,6 +113,19 @@ public class Button {
     }
 
     /**
+     * Создает ответ с запросом текста задачи: кнопка записи голосового
+     * сообщения и кнопка отмены.
+     *
+     * @param text текст сообщения
+     * @return ответ с кнопками «Записать голосовое сообщение» и «Отмена»
+     */
+    public BotResponse textInputWithVoice(String text) {
+        return new BotResponse(text, rows(
+                row(button(ButtonAction.RECORD_VOICE)),
+                row(button(ButtonAction.CANCEL))));
+    }
+
+    /**
      * @param id идентификатор из нажатой кнопки @return действие или null
      */
     public ButtonAction fromId(String id) {

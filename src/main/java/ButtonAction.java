@@ -47,7 +47,11 @@ public enum ButtonAction {
     /**
      * Выбор произвольного периода статистики.
      */
-    STAT_CUSTOM_PERIOD("Выбрать период");
+    STAT_CUSTOM_PERIOD("Выбрать период"),
+    /**
+     * Записать голосовое сообщение с текстом новой задачи.
+     */
+    RECORD_VOICE("🎙️ Записать голосовое сообщение");
 
     private final String label;
 

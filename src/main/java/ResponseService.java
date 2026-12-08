@@ -92,6 +92,29 @@ public class ResponseService {
                     + "(начало не позже конца) или выберите диапазон кнопкой:";
 
     /**
+     * Запрос даты новой задачи.
+     */
+    private static final String ASK_DATE_MESSAGE = "📅 Введите дату задачи (ДД.ММ.ГГГГ)";
+
+    /**
+     * Просьба отправить голосовое сообщение.
+     */
+    private static final String ASK_VOICE_MESSAGE = "🎙️ Отправьте голосовое сообщение";
+
+    /**
+     * Подсказка, если голосовое сообщение пришло не вовремя.
+     */
+    private static final String VOICE_NOT_EXPECTED_MESSAGE =
+            "🎙️ Голосовое сообщение принимается при добавлении задачи: "
+                    + "введите /add_task и нажмите «Записать голосовое сообщение».";
+
+    /**
+     * Сообщение, если в голосовом сообщении не нашлось речи.
+     */
+    private static final String VOICE_NO_SPEECH_MESSAGE =
+            "🎙️ Не удалось разобрать речь. Отправьте голосовое сообщение еще раз:";
+
+    /**
      * Запрос номеров задач для пометки выполненными.
      */
     private static final String ASK_DONE_MESSAGE =
@@ -381,6 +404,21 @@ public class ResponseService {
             return ask(s, State.DEADLINE_MARK_WAIT_NUMBERS, buttons.cancel(ASK_DONE_MESSAGE));
         }
 
+        if (state == State.ADD_TASK_WAIT_TEXT && action == ButtonAction.RECORD_VOICE) {
+            return ask(s, State.ADD_TASK_WAIT_VOICE, buttons.cancel(ASK_VOICE_MESSAGE));
+        }
+
+        if (state == State.ADD_TASK_CONFIRM_VOICE) {
+            if (action == ButtonAction.YES) {
+                return ask(s, State.ADD_TASK_WAIT_DATE,
+                        buttons.cancel(ASK_DATE_MESSAGE));
+            }
+            if (action == ButtonAction.NO) {
+                return ask(s, State.ADD_TASK_WAIT_VOICE,
+                        buttons.cancel(ASK_VOICE_MESSAGE));
+            }
+        }
+
         if (isDayChoiceState(state) && action != null) {
             Flow flow = flowOf(state);
             switch (action) {
@@ -404,6 +442,54 @@ public class ResponseService {
     }
 
     /**
+     * Обрабатывает распознанный текст голосового сообщения. Принимается,
+     * пока бот ждет текст новой задачи (после /add_task); в других состояниях
+     * бот подсказывает, как пользоваться голосовым вводом.
+     *
+     * @param chatId         ID чата пользователя
+     * @param recognizedText текст, распознанный из голосового сообщения
+     * @return вопрос «Правильно ли сформулирована задача?» с кнопками Да/Нет/Отмена,
+     * просьба записать сообщение еще раз (если речи не нашлось)
+     * или подсказка (если голосовое пришло не вовремя)
+     */
+    public synchronized List<BotResponse> handleVoiceText(long chatId,
+                                                          String recognizedText) {
+        UserSession s = sessions.computeIfAbsent(chatId, id -> new UserSession());
+        State state = s.getState();
+        if (state != State.ADD_TASK_WAIT_TEXT && state != State.ADD_TASK_WAIT_VOICE) {
+            return reply(new BotResponse(VOICE_NOT_EXPECTED_MESSAGE));
+        }
+        if (recognizedText == null || recognizedText.isBlank()) {
+            return ask(s, State.ADD_TASK_WAIT_VOICE,
+                    buttons.cancel(VOICE_NO_SPEECH_MESSAGE));
+        }
+        s.setPendingText(recognizedText.trim());
+        return ask(s, State.ADD_TASK_CONFIRM_VOICE, buttons.yesNo(
+                "🗳️ Правильно ли сформулирована задача? Если выберете нет, "
+                        + "то я предложу перезаписать аудио:\n“"
+                        + s.getPendingText() + "”"));
+    }
+
+    /**
+     * Сообщает пользователю, что голосовое сообщение обработать не удалось
+     * (слишком длинное, ошибка скачивания или распознавания). Если бот ждет
+     * голосовое сообщение, состояние сохраняется, и его можно записать заново.
+     *
+     * @param chatId  ID чата пользователя
+     * @param problem что именно пошло не так, текст для пользователя
+     * @return сообщение с кнопкой отмены, а вне добавления задачи — просто сообщение
+     */
+    public synchronized List<BotResponse> handleVoiceError(long chatId, String problem) {
+        UserSession s = sessions.computeIfAbsent(chatId, id -> new UserSession());
+        State state = s.getState();
+        if (state != State.ADD_TASK_WAIT_TEXT && state != State.ADD_TASK_WAIT_VOICE) {
+            return reply(new BotResponse(VOICE_NOT_EXPECTED_MESSAGE));
+        }
+        return ask(s, State.ADD_TASK_WAIT_VOICE, buttons.cancel(
+                "❌ " + problem + " Отправьте голосовое сообщение еще раз:"));
+    }
+
+    /**
      * Запускает выполнение команды.
      *
      * @param command команда
@@ -418,7 +504,8 @@ public class ResponseService {
             case "/help":
                 return reply(new BotResponse(HELP_MESSAGE));
             case "/add_task":
-                return ask(s, State.ADD_TASK_WAIT_TEXT, buttons.cancel("📝 Введите текст задачи"));
+                return ask(s, State.ADD_TASK_WAIT_TEXT,
+                        buttons.textInputWithVoice("📝 Введите текст задачи"));
             case "/show_tasklist":
                 return ask(s, State.SHOW_TASKLIST_WAIT_DATE,
                         buttons.showDayChoice("За какой день показать задачи?"));
