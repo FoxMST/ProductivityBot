@@ -1,6 +1,11 @@
+import bot.model.ButtonAction;
+import bot.logic.Messages;
+import bot.logic.ResponseService;
+import bot.ui.BotResponse;
+import bot.ui.ResponseButton;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-
 import java.time.*;
 import java.util.List;
 
@@ -24,18 +29,18 @@ public class StatCommandTest {
     @Test
     public void statCommandShowsPeriodButtonsInAllEntryForms() {
         ResponseService service = new ResponseService(
-                clockAt("2026-12-15T12:00:00Z"), new TaskStorage());
+                clockAt("2026-12-15T12:00:00Z"));
 
         BotResponse viaStat = service.handleMessage(1L, "/stat").get(0);
-        Assertions.assertEquals("За какой период показать статистику?", viaStat.getText());
+        Assertions.assertEquals(Messages.ASK_STAT_PERIOD, viaStat.getText());
         assertPeriodKeyboard(viaStat.getKeyboard());
 
         BotResponse viaBot = service.handleMessage(2L, "/stat@mybot").get(0);
-        Assertions.assertEquals("За какой период показать статистику?", viaBot.getText());
+        Assertions.assertEquals(Messages.ASK_STAT_PERIOD, viaBot.getText());
 
         service.handleMessage(3L, "/add_task");
         BotResponse viaInterrupt = service.handleMessage(3L, "/stat").get(0);
-        Assertions.assertEquals("За какой период показать статистику?", viaInterrupt.getText());
+        Assertions.assertEquals(Messages.ASK_STAT_PERIOD, viaInterrupt.getText());
 
         BotResponse afterInterrupt = service.handleMessage(3L, "anything").get(0);
         Assertions.assertEquals(
@@ -52,21 +57,21 @@ public class StatCommandTest {
     @Test
     public void statCancelReturnsToIdleAtEveryStep() {
         ResponseService service = new ResponseService(
-                clockAt("2026-12-15T12:00:00Z"), new TaskStorage());
+                clockAt("2026-12-15T12:00:00Z"));
 
         service.handleMessage(1L, "/stat");
         Assertions.assertEquals(
                 "Черновик задачи удален. Введите любую команду.",
                 textOf(service.handleAction(1L, ButtonAction.CANCEL.id())));
         Assertions.assertEquals(
-                "Вы ввели: «x»",
+                Messages.UNKNOWN,
                 textOf(service.handleMessage(1L, "x")));
 
         service.handleMessage(1L, "/stat");
         service.handleAction(1L, ButtonAction.STAT_CUSTOM_PERIOD.id());
         service.handleAction(1L, ButtonAction.CANCEL.id());
         Assertions.assertEquals(
-                "Вы ввели: «y»",
+                Messages.UNKNOWN,
                 textOf(service.handleMessage(1L, "y")));
     }
 
@@ -79,17 +84,15 @@ public class StatCommandTest {
      */
     @Test
     public void statPresetPeriodsProduceExactStatistics() {
-        TaskStorage storage = new TaskStorage();
-        storage.addTask("Вне периода", LocalDate.of(2026, 11, 30));
-        storage.addTask("Месяц", LocalDate.of(2026, 12, 1));
-        int c = storage.addTask("Неделя", LocalDate.of(2026, 12, 10));
-        storage.markTaskDone(c);
-        int a = storage.addTask("Сегодня-1", LocalDate.of(2026, 12, 15));
-        storage.markTaskDone(a);
-        storage.addTask("Сегодня-2", LocalDate.of(2026, 12, 15));
-
         ResponseService service = new ResponseService(
-                clockAt("2026-12-15T12:00:00Z"), storage);
+                clockAt("2026-12-15T12:00:00Z"));
+        addTask(service, "Вне периода", "30.11.2026", null);
+        addTask(service, "Месяц", "01.12.2026", null);
+        addTask(service, "Неделя", "10.12.2026", null);
+        addTask(service, "Сегодня-1", "15.12.2026", null);
+        addTask(service, "Сегодня-2", "15.12.2026", null);
+        markDone(service, "10.12.2026", "1");
+        markDone(service, "15.12.2026", "1");
 
         service.handleMessage(1L, "/stat");
         Assertions.assertEquals("""
@@ -133,9 +136,10 @@ public class StatCommandTest {
      */
     @Test
     public void statCustomPeriodAcceptsPaddedAndSingleDigitDays() {
-        TaskStorage storage = new TaskStorage();
-        storage.addTask("A", LocalDate.of(2026, 12, 1));
-        storage.addTask("B", LocalDate.of(2026, 12, 7));
+        ResponseService service = new ResponseService(
+                clockAt("2026-12-15T12:00:00Z"));
+        addTask(service, "A", "01.12.2026", null);
+        addTask(service, "B", "07.12.2026", null);
 
         String expected = """
                 📊 Статистика задач за 01.12.2026-07.12.2026:
@@ -146,10 +150,10 @@ public class StatCommandTest {
                 🏹 Процент выполнения: 0%.
                 📌 Первый самый продуктивный день: нет выполненных задач.""";
 
-        Assertions.assertEquals(expected, statCustomRange(
-                storage, "2026-12-15T12:00:00Z", "01.12.2026-07.12.2026"));
-        Assertions.assertEquals(expected, statCustomRange(
-                storage, "2026-12-15T12:00:00Z", "1.12.2026-7.12.2026"));
+        Assertions.assertEquals(expected,
+                statCustomRange(service, "01.12.2026-07.12.2026"));
+        Assertions.assertEquals(expected,
+                statCustomRange(service, "1.12.2026-7.12.2026"));
     }
 
     /**
@@ -160,7 +164,7 @@ public class StatCommandTest {
     @Test
     public void statCustomPeriodRejectsEveryInvalidVariant() {
         ResponseService service = new ResponseService(
-                clockAt("2026-12-15T12:00:00Z"), new TaskStorage());
+                clockAt("2026-12-15T12:00:00Z"));
 
         service.handleMessage(1L, "/stat");
         service.handleAction(1L, ButtonAction.STAT_CUSTOM_PERIOD.id());
@@ -169,10 +173,14 @@ public class StatCommandTest {
         String reversed = "❌ Неправильный формат. Введите ДД.ММ.ГГГГ-ДД.ММ.ГГГГ "
                 + "(начало не позже конца)";
 
-        Assertions.assertEquals(generic, textOf(service.handleMessage(1L, "01.12.2026")));
-        Assertions.assertEquals(generic, textOf(service.handleMessage(1L, "garbage")));
-        Assertions.assertEquals(generic, textOf(service.handleMessage(1L, "32.12.2026-01.01.2027")));
-        Assertions.assertEquals(reversed, textOf(service.handleMessage(1L, "05.12.2026-01.12.2026")));
+        Assertions.assertEquals(generic,
+                textOf(service.handleMessage(1L, "01.12.2026")));
+        Assertions.assertEquals(generic,
+                textOf(service.handleMessage(1L, "garbage")));
+        Assertions.assertEquals(generic,
+                textOf(service.handleMessage(1L, "32.12.2026-01.01.2027")));
+        Assertions.assertEquals(reversed,
+                textOf(service.handleMessage(1L, "05.12.2026-01.12.2026")));
     }
 
     // ---------- 5. Просрочки ----------
@@ -184,16 +192,17 @@ public class StatCommandTest {
      */
     @Test
     public void statOverdueCoversAllSixBranches() {
-        TaskStorage storage = new TaskStorage();
-        LocalDate today = LocalDate.of(2026, 12, 15);
+        ResponseService service = new ResponseService(
+                clockAt("2026-12-15T12:00:00Z"));
+        String today = "15.12.2026";
 
-        storage.addTask("Прошлый день", today, null, LocalDate.of(2026, 12, 10), null);
-        storage.addTask("Утро", today, null, today, LocalTime.of(10, 0));
-        storage.addTask("Вечер", today, null, today, LocalTime.of(18, 0));
-        storage.addTask("Без времени", today, null, today, null);
-        storage.addTask("Без дедлайна", today);
-        int doneId = storage.addTask("Сделано", today, null, LocalDate.of(2026, 12, 10), null);
-        storage.markTaskDone(doneId);
+        addTask(service, "Прошлый день", today, "10.12.2026");
+        addTask(service, "Утро", today, "15.12.2026 10:00");
+        addTask(service, "Вечер", today, "15.12.2026 18:00");
+        addTask(service, "Без времени", today, "15.12.2026");
+        addTask(service, "Без дедлайна", today, null);
+        addTask(service, "Сделано", today, "10.12.2026");
+        markDone(service, today, "6");
 
         Assertions.assertEquals("""
                         📊 Статистика задач за 15.12.2026-15.12.2026:
@@ -203,7 +212,7 @@ public class StatCommandTest {
                         ⚠️ Просрочено: 2
                         🏹 Процент выполнения: 17%.
                         📌 Первый самый продуктивный день: 15.12.2026 (1 задач).""",
-                statToday(storage, "2026-12-15T12:00:00Z"));
+                statToday(service));
     }
 
     // ---------- 6. Проценты ----------
@@ -215,13 +224,13 @@ public class StatCommandTest {
     @Test
     public void statCompletionPercentCoversRoundingBoundaries() {
         Assertions.assertEquals("🏹 Процент выполнения: 0%.",
-                percentLine(statToday(percentStorage(2, 0), "2026-12-15T12:00:00Z")));
+                percentLine(statToday(percentService(2, 0))));
         Assertions.assertEquals("🏹 Процент выполнения: 33%.",
-                percentLine(statToday(percentStorage(3, 1), "2026-12-15T12:00:00Z")));
+                percentLine(statToday(percentService(3, 1))));
         Assertions.assertEquals("🏹 Процент выполнения: 50%.",
-                percentLine(statToday(percentStorage(2, 1), "2026-12-15T12:00:00Z")));
+                percentLine(statToday(percentService(2, 1))));
         Assertions.assertEquals("🏹 Процент выполнения: 100%.",
-                percentLine(statToday(percentStorage(2, 2), "2026-12-15T12:00:00Z")));
+                percentLine(statToday(percentService(2, 2))));
     }
 
     // ---------- 7. Продуктивный день ----------
@@ -233,15 +242,14 @@ public class StatCommandTest {
      */
     @Test
     public void statProductiveDayHandlesTieBreakAndEmptyDone() {
-        TaskStorage tied = new TaskStorage();
-        int a1 = tied.addTask("A1", LocalDate.of(2026, 12, 1));
-        int a2 = tied.addTask("A2", LocalDate.of(2026, 12, 1));
-        int b1 = tied.addTask("B1", LocalDate.of(2026, 12, 5));
-        int b2 = tied.addTask("B2", LocalDate.of(2026, 12, 5));
-        tied.markTaskDone(a1);
-        tied.markTaskDone(a2);
-        tied.markTaskDone(b1);
-        tied.markTaskDone(b2);
+        ResponseService tied = new ResponseService(
+                clockAt("2026-12-20T12:00:00Z"));
+        addTask(tied, "A1", "01.12.2026", null);
+        addTask(tied, "A2", "01.12.2026", null);
+        addTask(tied, "B1", "05.12.2026", null);
+        addTask(tied, "B2", "05.12.2026", null);
+        markDone(tied, "01.12.2026", "1 2");
+        markDone(tied, "05.12.2026", "1 2");
 
         Assertions.assertEquals("""
                         📊 Статистика задач за 01.12.2026-05.12.2026:
@@ -251,10 +259,11 @@ public class StatCommandTest {
                         ⚠️ Просрочено: 0
                         🏹 Процент выполнения: 100%.
                         📌 Первый самый продуктивный день: 01.12.2026 (2 задач).""",
-                statCustomRange(tied, "2026-12-20T12:00:00Z", "01.12.2026-05.12.2026"));
+                statCustomRange(tied, "01.12.2026-05.12.2026"));
 
-        TaskStorage noDone = new TaskStorage();
-        noDone.addTask("A", LocalDate.of(2026, 12, 20));
+        ResponseService noDone = new ResponseService(
+                clockAt("2026-12-20T12:00:00Z"));
+        addTask(noDone, "A", "20.12.2026", null);
 
         Assertions.assertEquals("""
                         📊 Статистика задач за 20.12.2026-20.12.2026:
@@ -264,7 +273,7 @@ public class StatCommandTest {
                         ⚠️ Просрочено: 0
                         🏹 Процент выполнения: 0%.
                         📌 Первый самый продуктивный день: нет выполненных задач.""",
-                statCustomRange(noDone, "2026-12-20T12:00:00Z", "20.12.2026-20.12.2026"));
+                statCustomRange(noDone, "20.12.2026-20.12.2026"));
     }
 
     // ---------- 8. Пустой период + FSM ----------
@@ -276,7 +285,7 @@ public class StatCommandTest {
     @Test
     public void statEmptyPeriodEndsSessionAndRejectsStaleButton() {
         ResponseService service = new ResponseService(
-                clockAt("2026-12-15T12:00:00Z"), new TaskStorage());
+                clockAt("2026-12-15T12:00:00Z"));
 
         service.handleMessage(1L, "/stat");
         Assertions.assertEquals(
@@ -284,7 +293,7 @@ public class StatCommandTest {
                 textOf(service.handleAction(1L, ButtonAction.STAT_TODAY.id())));
 
         Assertions.assertEquals(
-                "Вы ввели: «x»",
+                Messages.UNKNOWN,
                 textOf(service.handleMessage(1L, "x")));
 
         Assertions.assertEquals(
@@ -300,11 +309,9 @@ public class StatCommandTest {
      */
     @Test
     public void statSessionsAreIsolatedBetweenUsers() {
-        TaskStorage storage = new TaskStorage();
-        storage.addTask("A", LocalDate.of(2026, 12, 15));
-
         ResponseService service = new ResponseService(
-                clockAt("2026-12-15T12:00:00Z"), storage);
+                clockAt("2026-12-15T12:00:00Z"));
+        addTask(service, "A", "15.12.2026", null);
 
         service.handleMessage(1L, "/stat");
         service.handleMessage(2L, "/stat");
@@ -320,9 +327,11 @@ public class StatCommandTest {
                         📌 Первый самый продуктивный день: нет выполненных задач.""",
                 textOf(service.handleAction(1L, ButtonAction.STAT_TODAY.id())));
 
+        service.handleMessage(2L, "/stat");
         Assertions.assertEquals(
-                "Вы ввели: «x»",
-                textOf(service.handleMessage(2L, "x")));
+                "📊 Статистика задач за 15.12.2026-15.12.2026: "
+                        + "статистика отсутствует.",
+                textOf(service.handleAction(2L, ButtonAction.STAT_TODAY.id())));
     }
 
     // ---------- Вспомогательные методы ----------
@@ -348,53 +357,79 @@ public class StatCommandTest {
     }
 
     /**
-     * Прогоняет сценарий «/stat → выбранная кнопка → /stat» и возвращает
-     * текст статистики за сегодня.
+     * Добавляет задачу первому пользователю через диалог с ботом.
      *
-     * @param storage хранилище
-     * @param isoNow  текущий момент UTC
-     * @return текст ответа
+     * @param service  сервис
+     * @param text     текст задачи
+     * @param date     дата задачи
+     * @param deadline дедлайн или null, если он не нужен
      */
-    private String statToday(TaskStorage storage, String isoNow) {
-        ResponseService service = new ResponseService(clockAt(isoNow), storage);
+    private void addTask(ResponseService service, String text, String date,
+                         String deadline) {
+        service.handleMessage(1L, "/add_task");
+        service.handleMessage(1L, text);
+        service.handleMessage(1L, date);
+        service.handleAction(1L, ButtonAction.NO.id());
+        if (deadline == null) {
+            service.handleAction(1L, ButtonAction.NO.id());
+            return;
+        }
+        service.handleAction(1L, ButtonAction.YES.id());
+        service.handleMessage(1L, deadline);
+    }
+
+    /**
+     * Помечает задачи дня выполненными по номерам из списка.
+     *
+     * @param service сервис
+     * @param date    дата списка
+     * @param numbers номера через пробел
+     */
+    private void markDone(ResponseService service, String date, String numbers) {
+        service.handleMessage(1L, "/show_tasklist");
+        service.handleAction(1L, ButtonAction.CUSTOM_DATE.id());
+        service.handleMessage(1L, date);
+        service.handleAction(1L, ButtonAction.MARK_DONE.id());
+        service.handleMessage(1L, numbers);
+    }
+
+    /**
+     * @param service сервис
+     * @return текст статистики за сегодня
+     */
+    private String statToday(ResponseService service) {
         service.handleMessage(1L, "/stat");
         return textOf(service.handleAction(1L, ButtonAction.STAT_TODAY.id()));
     }
 
     /**
-     * Прогоняет сценарий «/stat → Выбрать период → ввод интервала»
-     * и возвращает текст статистики.
-     *
-     * @param storage хранилище
-     * @param isoNow  текущий момент UTC
+     * @param service сервис
      * @param range   интервал в формате ДД.ММ.ГГГГ-ДД.ММ.ГГГГ
-     * @return текст ответа
+     * @return текст статистики за интервал
      */
-    private String statCustomRange(TaskStorage storage, String isoNow, String range) {
-        ResponseService service = new ResponseService(clockAt(isoNow), storage);
+    private String statCustomRange(ResponseService service, String range) {
         service.handleMessage(1L, "/stat");
         service.handleAction(1L, ButtonAction.STAT_CUSTOM_PERIOD.id());
         return textOf(service.handleMessage(1L, range));
     }
 
     /**
-     * Создает хранилище с {@code total} задачами на 15.12.2026,
-     * из которых {@code done} помечены выполненными.
+     * Создает сервис с задачами на 15.12.2026.
      *
      * @param total всего задач
      * @param done  из них выполненных
-     * @return хранилище
+     * @return сервис
      */
-    private TaskStorage percentStorage(int total, int done) {
-        TaskStorage storage = new TaskStorage();
-        LocalDate date = LocalDate.of(2026, 12, 15);
+    private ResponseService percentService(int total, int done) {
+        ResponseService service = new ResponseService(
+                clockAt("2026-12-15T12:00:00Z"));
         for (int i = 0; i < total; i++) {
-            int id = storage.addTask("T" + i, date);
-            if (i < done) {
-                storage.markTaskDone(id);
-            }
+            addTask(service, "T" + i, "15.12.2026", null);
         }
-        return storage;
+        for (int number = 1; number <= done; number++) {
+            markDone(service, "15.12.2026", String.valueOf(number));
+        }
+        return service;
     }
 
     /**

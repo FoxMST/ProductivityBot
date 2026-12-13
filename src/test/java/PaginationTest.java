@@ -1,3 +1,9 @@
+//package bot.logic;
+
+import bot.model.ButtonAction;
+import bot.logic.ResponseService;
+import bot.ui.BotResponse;
+import bot.ui.ResponseButton;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,8 +26,8 @@ import java.util.List;
  *     <li>Пометку задач выполненными с любой страницы;</li>
  *     <li>Сброс пагинации при повторной команде.</li>
  * </ul>
- * Фактическое состояние после операций проверяется напрямую через
- * {@link TaskStorage}, а не только по тексту ответа бота.
+ * Задачи добавляются через диалог с ботом, а их состояние проверяется
+ * по повторно открытому списку.
  * Тесты на фильтрацию по дедлайну и интервалы вынесены в отдельный набор.
  */
 class PaginationTest {
@@ -37,37 +43,54 @@ class PaginationTest {
     private final LocalDate today = LocalDate.of(2026, 12, 10);
 
     /**
-     * Хранилище задач, к которому есть прямой доступ для проверки состояния.
-     */
-    private TaskStorage storage;
-
-    /**
      * Тестируемый сервис логики с зафиксированным временем.
      */
     private ResponseService bot;
 
     /**
-     * Создаёт новый экземпляр сервиса и хранилища перед каждым тестом.
+     * Создаёт новый экземпляр сервиса перед каждым тестом.
      * Время зафиксировано на 10.12.2026, чтобы результат не зависел
      * от реальной даты запуска.
      */
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC);
-        storage = new TaskStorage();
-        bot = new ResponseService(clock, storage);
+        bot = new ResponseService(clock);
     }
 
     /**
-     * Добавляет в хранилище указанное количество задач на сегодняшний день.
+     * Добавляет через диалог указанное количество задач на сегодняшний день.
      * Текст задач — «Задача N», id совпадает с номером.
      *
      * @param count количество задач
      */
     private void fillTasks(int count) {
         for (int i = 1; i <= count; i++) {
-            storage.addTask("Задача " + i, today);
+            say("/add_task");
+            say("Задача " + i);
+            say("10.12.2026");
+            press(ButtonAction.NO);
+            press(ButtonAction.NO);
         }
+    }
+
+    /**
+     * Открывает список заново и проверяет, выполнена ли задача.
+     *
+     * @param number номер задачи в полном списке
+     * @return true, если задача помечена выполненной
+     */
+    private boolean isDone(int number) {
+        BotResponse response = openTodayList();
+        for (int page = 1; page < (number + 9) / 10; page++) {
+            response = press(ButtonAction.NEXT_PAGE);
+        }
+        String prefix = number + ". ";
+        return response.getText().lines()
+                .filter(line -> line.startsWith(prefix))
+                .findFirst()
+                .orElseThrow()
+                .endsWith("✅");
     }
 
     /**
@@ -371,7 +394,7 @@ class PaginationTest {
 
     /**
      * Проверяет, что пометка выполненной по номеру с первой страницы
-     * меняет состояние именно этой задачи в хранилище.
+     * меняет состояние именно этой задачи в списке.
      */
     @Test
     void shouldMarkTaskDoneFromFirstPage() {
@@ -381,9 +404,9 @@ class PaginationTest {
 
         say("5");
 
-        Assertions.assertTrue(storage.getTaskById(5).isDone(),
-                "Задача с номером 5 должна быть помечена выполненной в хранилище");
-        Assertions.assertFalse(storage.getTaskById(6).isDone(),
+        Assertions.assertTrue(isDone(5),
+                "Задача с номером 5 должна быть помечена выполненной в списке");
+        Assertions.assertFalse(isDone(6),
                 "Соседняя задача 6 не должна измениться");
     }
 
@@ -400,9 +423,9 @@ class PaginationTest {
 
         say("11");
 
-        Assertions.assertTrue(storage.getTaskById(11).isDone(),
+        Assertions.assertTrue(isDone(11),
                 "Номер 11 со второй страницы должен означать задачу 11 полного списка");
-        Assertions.assertFalse(storage.getTaskById(1).isDone(),
+        Assertions.assertFalse(isDone(1),
                 "Задача 1 не должна быть помечена");
     }
 
