@@ -1,3 +1,5 @@
+package bot.model;
+
 /**
  * Перечень всех возможных действий кнопок в боте.
  */
@@ -16,9 +18,6 @@ public enum ButtonAction {
 
     private final String label;
 
-    /**
-     * @param label надпись
-     */
     ButtonAction(String label) {
         this.label = label;
     }
