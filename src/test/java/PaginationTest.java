@@ -1,5 +1,3 @@
-//package bot.logic;
-
 import bot.model.ButtonAction;
 import bot.logic.ResponseService;
 import bot.ui.BotResponse;

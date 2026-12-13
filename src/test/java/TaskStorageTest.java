@@ -1,5 +1,3 @@
-//package bot.storage;
-
 import bot.model.Task;
 import bot.storage.TaskNotFoundException;
 import bot.storage.TaskStorage;

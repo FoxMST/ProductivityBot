@@ -1,5 +1,3 @@
-//package bot.ui;
-
 import bot.model.ButtonAction;
 import bot.ui.Button;
 import org.junit.jupiter.api.Assertions;
