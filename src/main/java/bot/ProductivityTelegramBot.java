@@ -1,3 +1,8 @@
+package bot;
+
+import bot.logic.ResponseService;
+import bot.ui.BotResponse;
+import bot.ui.ResponseButton;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
@@ -88,7 +93,8 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
      */
     private void send(long chatId, List<BotResponse> responses) {
         for (BotResponse response : responses) {
-            SendMessage message = new SendMessage(String.valueOf(chatId), response.getText());
+            SendMessage message = new SendMessage(
+                    String.valueOf(chatId), response.getText());
             InlineKeyboardMarkup markup = toMarkup(response);
             if (markup != null) {
                 message.setReplyMarkup(markup);

@@ -1,3 +1,8 @@
+package bot;
+
+import bot.logic.ResponseService;
+import bot.ui.BotResponse;
+import bot.ui.ResponseButton;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
@@ -31,7 +36,8 @@ public class ProductivityDiscordBot extends ListenerAdapter {
         }
 
         long userId = event.getAuthor().getIdLong();
-        send(event.getChannel(), botLogic.handleMessage(userId, event.getMessage().getContentRaw()));
+        String text = event.getMessage().getContentRaw();
+        send(event.getChannel(), botLogic.handleMessage(userId, text));
     }
 
     @Override
@@ -40,7 +46,8 @@ public class ProductivityDiscordBot extends ListenerAdapter {
 
         event.deferEdit().queue(hook -> {
             event.getMessage().editMessageComponents().queue();
-            send(event.getChannel(), botLogic.handleAction(userId, event.getComponentId()));
+            send(event.getChannel(),
+                    botLogic.handleAction(userId, event.getComponentId()));
         });
     }
 
