@@ -26,7 +26,11 @@ public enum ButtonAction {
     RECORD_VOICE("🎙️ Записать голосовое сообщение"),
     YES("Да"),
     NO("Нет"),
-    MARK_DONE("🖊️ Пометить выполненные задачи");
+    MARK_DONE("🖊️ Пометить выполненные задачи"),
+    REMIND_1_HOUR("За час"),
+    REMIND_1_DAY("За сутки"),
+    REMIND_1_WEEK("За неделю"),
+    REMIND_OFF("Отключить");
 
     private final String label;
 

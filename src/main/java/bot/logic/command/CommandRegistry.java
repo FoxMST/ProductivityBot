@@ -39,6 +39,7 @@ public class CommandRegistry {
         register(new MarkAsDoneCommand(clock, router));
         register(new DemoFillCommand(clock));
         register(new StatCommand(buttons, router));
+        register(new RemindingCommand(buttons, router));
     }
 
     private void register(Command command) {
