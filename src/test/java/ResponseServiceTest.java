@@ -12,6 +12,9 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Набор проверок для сервиса обработки сообщений.
+ */
 class ResponseServiceTest {
 
     private static final long CHAT_ID = 1L;
@@ -21,6 +24,9 @@ class ResponseServiceTest {
 
     private ResponseService bot;
 
+    /**
+     * Настраивает сервис с фиксированным временем перед каждой проверкой.
+     */
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(
@@ -28,20 +34,41 @@ class ResponseServiceTest {
         bot = new ResponseService(clock);
     }
 
+    /**
+     * Отправляет текстовое сообщение от основного пользователя.
+     *
+     * @param text текст сообщения
+     * @return ответ сервиса
+     */
     private String say(String text) {
         return join(bot.handleMessage(CHAT_ID, text));
     }
 
+    /**
+     * Выполняет нажатие кнопки от основного пользователя.
+     *
+     * @param action действие кнопки
+     * @return ответ сервиса
+     */
     private String press(ButtonAction action) {
         return join(bot.handleAction(CHAT_ID, action.id()));
     }
 
+    /**
+     * Объединяет текст нескольких ответов в одну строку.
+     *
+     * @param responses список ответов
+     * @return объединенный текст
+     */
     private String join(List<BotResponse> responses) {
         return responses.stream()
                 .map(BotResponse::getText)
                 .collect(Collectors.joining("\n"));
     }
 
+    /**
+     * Добавляет задачу с настройками по умолчанию через сценарий.
+     */
     private void addDefaultTask() {
         say("/add_task");
         say("Купить хлеб");
@@ -50,11 +77,17 @@ class ResponseServiceTest {
         press(ButtonAction.NO);
     }
 
+    /**
+     * Проверяет выдачу подсказки на неизвестную команду.
+     */
     @Test
     void unknownTextShouldReturnHelpHint() {
         Assertions.assertEquals(Messages.UNKNOWN, say("привет"));
     }
 
+    /**
+     * Проверяет, что пользователи не видят задачи друг друга.
+     */
     @Test
     void usersDoNotShareTasks() {
         addDefaultTask();
@@ -69,6 +102,9 @@ class ResponseServiceTest {
                         + " не должен видеть задачи пользователя " + CHAT_ID);
     }
 
+    /**
+     * Проверяет добавление задачи и ее отображение в списке.
+     */
     @Test
     void shouldAddTaskAndShowIt() {
         addDefaultTask();
@@ -78,6 +114,9 @@ class ResponseServiceTest {
                 press(ButtonAction.TODAY));
     }
 
+    /**
+     * Проверяет сообщение об отсутствии задач за выбранный день.
+     */
     @Test
     void shouldReportEmptyDay() {
         say("/show_tasklist");
@@ -86,6 +125,9 @@ class ResponseServiceTest {
                 press(ButtonAction.TOMORROW));
     }
 
+    /**
+     * Проверяет повторный запрос даты при неверном формате.
+     */
     @Test
     void shouldAskDateAgainOnWrongFormat() {
         say("/show_tasklist");
@@ -98,6 +140,9 @@ class ResponseServiceTest {
                 say("10.12.2026"));
     }
 
+    /**
+     * Проверяет удаление задачи по номеру с подтверждением.
+     */
     @Test
     void shouldDeleteByIdWithConfirmation() {
         addDefaultTask();
@@ -111,6 +156,9 @@ class ResponseServiceTest {
                 press(ButtonAction.TODAY));
     }
 
+    /**
+     * Проверяет отмену удаления задачи.
+     */
     @Test
     void shouldNotDeleteWhenCancelled() {
         addDefaultTask();
@@ -124,6 +172,9 @@ class ResponseServiceTest {
                 press(ButtonAction.TODAY));
     }
 
+    /**
+     * Проверяет сообщение о несуществующем номере задачи.
+     */
     @Test
     void shouldReportUnknownId() {
         say("/delete_task");
@@ -133,6 +184,9 @@ class ResponseServiceTest {
                 say("999"));
     }
 
+    /**
+     * Проверяет добавление задачи со временем и дедлайном.
+     */
     @Test
     void shouldAddTaskWithTimeAndDeadline() {
         say("/add_task");
@@ -150,6 +204,9 @@ class ResponseServiceTest {
         Assertions.assertEquals(expected, press(ButtonAction.TODAY));
     }
 
+    /**
+     * Проверяет отметку задачи выполненной из списка.
+     */
     @Test
     void shouldMarkTaskAsDoneFromList() {
         addDefaultTask();
