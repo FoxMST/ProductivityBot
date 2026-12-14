@@ -1,42 +1,22 @@
+package bot.model;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 
 /**
- * Класс для задач.
+ * Задача пользователя.
  */
 public class Task {
-    /**
-     * Уникальный идентификатор задачи.
-     */
+
     private final int id;
-    /**
-     * Текст задачи.
-     */
     private String text;
-    /**
-     * Дата, на которую назначена задача.
-     */
     private LocalDate date;
-    /**
-     * Рекомендуемое время начала выполнения.
-     */
     private LocalTime startTime;
-    /**
-     * Дата дедлайна.
-     */
     private LocalDate deadlineDate;
-    /**
-     * Время дедлайна.
-     */
     private LocalTime deadlineTime;
-    /**
-     * Статус выполнения (true = выполнена).
-     */
     private boolean done;
 
     /**
-     * Создает задачу.
-     *
      * @param id   идентификатор
      * @param text текст задачи
      * @param date дата задачи
@@ -45,30 +25,23 @@ public class Task {
         this.id = id;
         this.text = text;
         this.date = date;
-        this.done = false;
     }
 
     /**
-     * Возвращает идентификатор задачи.
-     *
-     * @return целое число больше 0, уникальное для каждой задачи
+     * @return идентификатор задачи
      */
     public int getId() {
         return id;
     }
 
     /**
-     * Возвращает текст задачи.
-     *
-     * @return текст задачи в том виде, в котором его ввел пользователь
+     * @return текст задачи
      */
     public String getText() {
         return text;
     }
 
     /**
-     * Устанавливает новый текст задачи.
-     *
      * @param text новый текст задачи
      */
     public void setText(String text) {

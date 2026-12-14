@@ -1,16 +1,15 @@
+package bot.ui;
+
+import bot.model.ButtonAction;
+
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Набор готовых ответов бота с inline-кнопками.
  */
 public class Button {
-
-    /**
-     * Создает экземпляр набора ответов.
-     */
-    public Button() {
-    }
 
     /**
      * @param text текст сообщения @return ответ с кнопкой отмены
@@ -50,39 +49,50 @@ public class Button {
      */
     public BotResponse yesNo(String text) {
         return new BotResponse(text, rows(
-                row(button(ButtonAction.YES), button(ButtonAction.NO), button(ButtonAction.CANCEL))));
+                row(button(ButtonAction.YES), button(ButtonAction.NO),
+                        button(ButtonAction.CANCEL))));
     }
 
     /**
      * @param text текст сообщения @return ответ с кнопкой пометки выполнения
      */
     public BotResponse markDone(String text) {
-        return new BotResponse(text, rows(
-                row(button(ButtonAction.MARK_DONE))));
+        return new BotResponse(text, rows(row(button(ButtonAction.MARK_DONE))));
     }
 
     /**
-     * @param id идентификатор из нажатой кнопки @return действие или null
+     * @param id идентификатор нажатой кнопки
+     * @return действие, если идентификатор известен
      */
-    public ButtonAction fromId(String id) {
-        if (id == null) return null;
+    public Optional<ButtonAction> fromId(String id) {
+        if (id == null) {
+            return Optional.empty();
+        }
         try {
-            return ButtonAction.valueOf(id);
+            return Optional.of(ButtonAction.valueOf(id));
         } catch (IllegalArgumentException e) {
-            return null;
+            return Optional.empty();
         }
     }
 
+    /**
+     * @param action действие @return кнопка для Telegram
+     */
     private ResponseButton button(ButtonAction action) {
         return new ResponseButton(action.label(), action.id());
     }
 
+    /**
+     * @param buttons кнопки одного ряда @return ряд кнопок
+     */
     private List<ResponseButton> row(ResponseButton... buttons) {
         return Arrays.asList(buttons);
     }
 
-    @SafeVarargs
-    private final List<List<ResponseButton>> rows(List<ResponseButton>... rows) {
+    /**
+     * @param rows ряды кнопок @return список рядов
+     */
+    private List<List<ResponseButton>> rows(List<ResponseButton>... rows) {
         return Arrays.asList(rows);
     }
 }
