@@ -192,4 +192,15 @@ public class TaskStorage {
         }
         return task;
     }
+    
+    /**
+     * Все задачи, у которых задан дедлайн (не только в интервале).
+     *
+     * @return список задач; пустой список, если задач нет
+     */
+    public List<Task> getTasksWithDeadline() {
+        return tasksById.values().stream()
+                .filter(task -> task.getDeadlineDate() != null)
+                .toList();
+    }
 }

@@ -1,5 +1,6 @@
 package bot;
 
+import bot.logic.ReminderScheduler;
 import bot.logic.ResponseService;
 import bot.ui.BotResponse;
 import bot.ui.ResponseButton;
@@ -27,51 +28,32 @@ import java.util.List;
  * Принимает входящие обновления от Telegram API, передает текст
  * в {@link ResponseService} для формирования ответа
  * и отправляет результат обратно.
+ * <p>
+ * Также запускает фоновый {@link ReminderScheduler}, который
+ * присылает напоминания о дедлайнах.
  */
 public class ProductivityTelegramBot extends TelegramLongPollingBot {
 
-    /**
-     * Максимальная длительность голосового сообщения в секундах
-     * (ограничение синхронного распознавания).
-     */
     private static final int MAX_VOICE_SECONDS = 30;
 
-    /**
-     * Имя бота в Telegram.
-     */
     private final String username;
-    /**
-     * Логика формирования ответов.
-     */
     private final ResponseService botLogic;
-    /**
-     * Распознавание речи для голосового ввода (null, если не настроено).
-     */
     private final VoiceRecognizer recognizer;
+    /** Планировщик напоминаний. */
+    private final ReminderScheduler reminders;
 
-    /**
-     * Создает Telegram-адаптер без голосового ввода.
-     *
-     * @param token    токен бота
-     * @param username имя бота
-     */
     public ProductivityTelegramBot(String token, String username) {
         this(token, username, null);
     }
 
-    /**
-     * Создает Telegram-адаптер с указанными учётными данными:
-     *
-     * @param token      токен бота
-     * @param username   имя бота
-     * @param recognizer распознавание речи или null, если голосовой ввод отключен
-     */
     public ProductivityTelegramBot(String token, String username,
                                    VoiceRecognizer recognizer) {
         super(token);
         this.username = username;
         this.botLogic = new ResponseService();
         this.recognizer = recognizer;
+        this.reminders = new ReminderScheduler(botLogic, this::send);
+        this.reminders.start();
     }
 
     @Override
@@ -92,10 +74,6 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
         }
     }
 
-    /**
-     * Обрабатывает голосовое сообщение: скачивает запись, распознает речь
-     * и передает текст в логику бота. При ошибке сообщает о ней пользователю.
-     */
     private void handleVoice(Message message) {
         long chatId = message.getChatId();
         Voice voice = message.getVoice();
@@ -121,14 +99,6 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
         }
     }
 
-    /**
-     * Скачивает голосовое сообщение с серверов Telegram.
-     *
-     * @param voice голосовое сообщение
-     * @return содержимое записи (OGG/Opus)
-     * @throws TelegramApiException если Telegram не отдал файл
-     * @throws IOException          если чтение файла не удалось
-     */
     private byte[] downloadVoice(Voice voice)
             throws TelegramApiException, IOException {
         org.telegram.telegrambots.meta.api.objects.File file =
@@ -138,26 +108,22 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
         }
     }
 
-    /**
-     * Обрабатывает нажатие inline-кнопки.
-     */
     private void handleCallback(CallbackQuery query) {
         long chatId = query.getMessage().getChatId();
 
-        // Убираем «часики» на кнопке.
         try {
-            execute(AnswerCallbackQuery.builder().callbackQueryId(query.getId()).build());
+            execute(AnswerCallbackQuery.builder()
+                    .callbackQueryId(query.getId()).build());
         } catch (TelegramApiException e) {
             System.err.println("Не удалось ответить на callback: " + e.getMessage());
         }
 
-        // Убираем кнопки из старого сообщения, чтобы на них нельзя было нажать повторно.
         try {
             execute(EditMessageReplyMarkup.builder()
                     .chatId(String.valueOf(chatId))
                     .messageId(query.getMessage().getMessageId())
                     .replyMarkup(InlineKeyboardMarkup.builder()
-                            .keyboard(new ArrayList<>())   // ← вот эта строчка
+                            .keyboard(new ArrayList<>())
                             .build())
                     .build());
         } catch (TelegramApiException e) {
@@ -169,6 +135,7 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
 
     /**
      * Отправляет ответы логики в чат.
+     * Используется и для реакции на команды, и для напоминаний.
      */
     private void send(long chatId, List<BotResponse> responses) {
         for (BotResponse response : responses) {
@@ -188,9 +155,6 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
         }
     }
 
-    /**
-     * Преобразует кнопки из BotResponse в формат Telegram.
-     */
     private InlineKeyboardMarkup toMarkup(BotResponse response) {
         if (response.getKeyboard().isEmpty()) {
             return null;

@@ -84,6 +84,41 @@ public class Button {
     }
 
     /**
+     * @param text текст сообщения @return ответ с выбором периода статистики
+     */
+    public BotResponse statPeriodChoice(String text) {
+        return new BotResponse(text, rows(
+                row(button(ButtonAction.STAT_TODAY),
+                        button(ButtonAction.STAT_LAST_7_DAYS)),
+                row(button(ButtonAction.STAT_THIS_MONTH),
+                        button(ButtonAction.STAT_CUSTOM_PERIOD),
+                        button(ButtonAction.CANCEL))));
+    }
+
+    /**
+     * @param text текст сообщения
+     * @return запрос текста задачи с кнопкой голосового ввода
+     */
+    public BotResponse textInputWithVoice(String text) {
+        return new BotResponse(text, rows(
+                row(button(ButtonAction.RECORD_VOICE)),
+                row(button(ButtonAction.CANCEL))));
+    }
+
+    /**
+     * @param text текст сообщения
+     * @return варианты настройки напоминаний
+     */
+    public BotResponse remindChoice(String text) {
+        return new BotResponse(text, rows(
+                row(button(ButtonAction.REMIND_1_HOUR),
+                        button(ButtonAction.REMIND_1_DAY),
+                        button(ButtonAction.REMIND_1_WEEK)),
+                row(button(ButtonAction.REMIND_OFF),
+                        button(ButtonAction.CANCEL))));
+    }
+
+    /**
      * @param text   текст страницы списка
      * @param page   текущая страница
      * @param total  всего страниц
@@ -107,29 +142,6 @@ public class Button {
     }
 
     /**
-     * @param text текст сообщения
-     * @return ответ с выбором периода статистики
-     */
-    public BotResponse statPeriodChoice(String text) {
-        return new BotResponse(text, rows(
-                row(button(ButtonAction.STAT_TODAY),
-                        button(ButtonAction.STAT_LAST_7_DAYS)),
-                row(button(ButtonAction.STAT_THIS_MONTH),
-                        button(ButtonAction.STAT_CUSTOM_PERIOD),
-                        button(ButtonAction.CANCEL))));
-    }
-
-    /**
-     * @param text текст сообщения
-     * @return запрос текста задачи с кнопкой голосового ввода
-     */
-    public BotResponse textInputWithVoice(String text) {
-        return new BotResponse(text, rows(
-                row(button(ButtonAction.RECORD_VOICE)),
-                row(button(ButtonAction.CANCEL))));
-    }
-
-    /**
      * @param id идентификатор нажатой кнопки
      * @return действие, если идентификатор известен
      */
@@ -144,23 +156,14 @@ public class Button {
         }
     }
 
-    /**
-     * @param action действие @return кнопка для Telegram
-     */
     private ResponseButton button(ButtonAction action) {
         return new ResponseButton(action.label(), action.id());
     }
 
-    /**
-     * @param buttons кнопки одного ряда @return ряд кнопок
-     */
     private List<ResponseButton> row(ResponseButton... buttons) {
         return Arrays.asList(buttons);
     }
 
-    /**
-     * @param rows ряды кнопок @return список рядов
-     */
     @SafeVarargs
     private final List<List<ResponseButton>> rows(List<ResponseButton>... rows) {
         return Arrays.asList(rows);

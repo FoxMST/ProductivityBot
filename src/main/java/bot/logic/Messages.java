@@ -18,7 +18,9 @@ public final class Messages {
             /delete_task — удалить задачу
             /mark_as_done — отметить выполненные на сегодня
             /stat — статистика выполнения задач
+            /reminding — настроить напоминания о дедлайнах
             /demo_fill — заполнить демо-задачами
+            /reminding — настроить напоминания о дедлайнах
             Во время любой команды можно нажать ❌ Отмена.""";
     public static final String UNKNOWN =
             "Неизвестная команда. Напишите /help, чтобы увидеть список команд.";
@@ -78,6 +80,21 @@ public final class Messages {
             🗳️ Правильно ли сформулирована задача? Если выберете нет, \
             то я предложу перезаписать аудио:
             “%s”""";
+
+    public static final String ASK_REMINDING =
+            "Настройте напоминания о своих задачах.";
+    public static final String CHOOSE_REMINDING =
+            "Выберите вариант напоминания кнопками или нажмите ❌ Отмена.";
+    public static final String REMINDING_HOUR_SET = """
+            ✅ Напоминания настроены. Уведомление придет за 1 час \
+            до наступления дедлайна задач.""";
+    public static final String REMINDING_DAY_SET = """
+            ✅ Напоминания настроены. Уведомление придет за 1 сутки \
+            до наступления дедлайна задач.""";
+    public static final String REMINDING_WEEK_SET = """
+            ✅ Напоминания настроены. Уведомление придет за 1 неделю \
+            до наступления дедлайна задач.""";
+    public static final String REMINDING_OFF = "🔕 Напоминания отключены.";
 
     private Messages() {
     }

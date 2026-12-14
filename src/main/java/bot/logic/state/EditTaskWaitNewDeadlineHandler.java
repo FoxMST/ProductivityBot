@@ -23,10 +23,6 @@ public class EditTaskWaitNewDeadlineHandler implements StateHandler {
     private final Button buttons;
     private final DateTimeParser parser;
 
-    /**
-     * @param buttons кнопки
-     * @param parser  парсер
-     */
     public EditTaskWaitNewDeadlineHandler(Button buttons, DateTimeParser parser) {
         this.buttons = buttons;
         this.parser = parser;
@@ -56,6 +52,7 @@ public class EditTaskWaitNewDeadlineHandler implements StateHandler {
                     : task.getDeadlineTime();
             session.getStorage().updateTaskDeadline(
                     session.getPendingTaskId(), date, time);
+            session.unmarkNotified(session.getPendingTaskId());
             session.reset();
             return List.of(new BotResponse(Messages.TASK_UPDATED));
         } catch (TaskNotFoundException e) {
