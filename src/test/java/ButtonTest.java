@@ -1,6 +1,11 @@
+package bot.ui;
+
+import bot.model.ButtonAction;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.Optional;
 
 /**
  * Тесты для набора готовых ответов Button.
@@ -26,30 +31,35 @@ public class ButtonTest {
      */
     @Test
     public void fromIdShouldRecognizeKnownActions() {
-        Assertions.assertEquals(ButtonAction.CANCEL, buttons.fromId("CANCEL"));
-        Assertions.assertEquals(ButtonAction.TODAY, buttons.fromId("TODAY"));
-        Assertions.assertEquals(ButtonAction.TOMORROW, buttons.fromId("TOMORROW"));
-        Assertions.assertEquals(ButtonAction.CUSTOM_DATE, buttons.fromId("CUSTOM_DATE"));
-        Assertions.assertEquals(ButtonAction.DELETE_CONFIRM, buttons.fromId("DELETE_CONFIRM"));
-        Assertions.assertEquals(ButtonAction.EDIT_TEXT, buttons.fromId("EDIT_TEXT"));
+        Assertions.assertEquals(Optional.of(ButtonAction.CANCEL),
+                buttons.fromId("CANCEL"));
+        Assertions.assertEquals(Optional.of(ButtonAction.TODAY), buttons.fromId("TODAY"));
+        Assertions.assertEquals(Optional.of(ButtonAction.TOMORROW),
+                buttons.fromId("TOMORROW"));
+        Assertions.assertEquals(Optional.of(ButtonAction.CUSTOM_DATE),
+                buttons.fromId("CUSTOM_DATE"));
+        Assertions.assertEquals(Optional.of(ButtonAction.DELETE_CONFIRM),
+                buttons.fromId("DELETE_CONFIRM"));
+        Assertions.assertEquals(Optional.of(ButtonAction.EDIT_TEXT),
+                buttons.fromId("EDIT_TEXT"));
     }
 
     /**
-     * Проверяет, что null на входе возвращает null.
+     * Проверяет, что null на входе возвращает пустой Optional.
      */
     @Test
     public void fromIdShouldReturnNullForNullInput() {
-        Assertions.assertNull(buttons.fromId(null));
+        Assertions.assertTrue(buttons.fromId(null).isEmpty());
     }
 
     /**
-     * Проверяет, что неизвестный ID возвращает null.
+     * Проверяет, что неизвестный ID возвращает пустой Optional.
      */
     @Test
     public void fromIdShouldReturnNullForUnknownId() {
-        Assertions.assertNull(buttons.fromId("UNKNOWN"));
-        Assertions.assertNull(buttons.fromId(""));
-        Assertions.assertNull(buttons.fromId("123"));
+        Assertions.assertTrue(buttons.fromId("UNKNOWN").isEmpty());
+        Assertions.assertTrue(buttons.fromId("").isEmpty());
+        Assertions.assertTrue(buttons.fromId("123").isEmpty());
     }
 
     /**
@@ -57,8 +67,8 @@ public class ButtonTest {
      */
     @Test
     public void fromIdShouldBeCaseSensitive() {
-        Assertions.assertNull(buttons.fromId("today"));
-        Assertions.assertNull(buttons.fromId("Today"));
-        Assertions.assertNull(buttons.fromId("cancel"));
+        Assertions.assertTrue(buttons.fromId("today").isEmpty());
+        Assertions.assertTrue(buttons.fromId("Today").isEmpty());
+        Assertions.assertTrue(buttons.fromId("cancel").isEmpty());
     }
 }

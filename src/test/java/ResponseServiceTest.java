@@ -1,3 +1,7 @@
+package bot.logic;
+
+import bot.model.ButtonAction;
+import bot.ui.BotResponse;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -9,7 +13,8 @@ import java.util.List;
 
 /**
  * Тесты для проверки логики формирования ответов ботом.
- * Все тесты используют фиксированные часы, поэтому результат не зависит от реальной даты запуска.
+ * Все тесты используют фиксированные часы, поэтому результат не зависит от реальной
+ * даты запуска.
  */
 class ResponseServiceTest {
 
@@ -37,7 +42,8 @@ class ResponseServiceTest {
      * Заголовок списка задач на 10.12.2026.
      */
     private final String listHeaderToday =
-            "📋 Задачи на 10.12.2026. Формат: (Номер) - (Задача) - (ID) - (Время) - (Дедлайн) - (Статус):";
+            "📋 Задачи на 10.12.2026. Формат: (Номер) - (Задача) - (ID) - (Время) - "
+                    + "(Дедлайн) - (Статус):";
 
     /**
      * Тестируемый объект (время зафиксировано: 10.12.2026).
@@ -45,12 +51,13 @@ class ResponseServiceTest {
     private ResponseService bot;
 
     /**
-     * Создает новый экземпляр ResponseService с фиксированными часами перед каждым тестом.
+     * Создает новый экземпляр ResponseService с фиксированными часами перед каждым
+     * тестом.
      */
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC);
-        bot = new ResponseService(clock, new TaskStorage());
+        bot = new ResponseService(clock);
     }
 
     /**
@@ -102,15 +109,17 @@ class ResponseServiceTest {
     }
 
     /**
-     * Проверяет, что в состоянии IDLE обычный текст возвращается пользователю как эхо.
+     * Проверяет, что в состоянии IDLE на обычный текст бот отвечает, что команда
+     * неизвестна.
      */
     @Test
-    void shouldEchoText() {
-        Assertions.assertEquals("Вы ввели: «привет»", say("привет"));
+    void shouldReportUnknownText() {
+        Assertions.assertEquals(Messages.UNKNOWN, say("привет"));
     }
 
     /**
-     * Проверяет полный цикл добавления задачи и её отображения в списке за сегодняшний день.
+     * Проверяет полный цикл добавления задачи и её отображения в списке за
+     * сегодняшний день.
      */
     @Test
     void shouldAddTaskAndShowIt() {
@@ -135,13 +144,14 @@ class ResponseServiceTest {
     }
 
     /**
-     * Проверяет, что нажатие кнопки отмены во время добавления задачи сбрасывает сценарий.
+     * Проверяет, что нажатие кнопки отмены во время добавления задачи сбрасывает
+     * сценарий.
      */
     @Test
     void shouldCancelAddTask() {
         say("/add_task");
         Assertions.assertEquals(cancelled, press(ButtonAction.CANCEL));
-        Assertions.assertEquals("Вы ввели: «Купить хлеб»", say("Купить хлеб"));
+        Assertions.assertEquals(Messages.UNKNOWN, say("Купить хлеб"));
     }
 
     /**
@@ -150,7 +160,8 @@ class ResponseServiceTest {
     @Test
     void shouldReportEmptyDay() {
         say("/show_tasklist");
-        Assertions.assertEquals("📋 На 11.12.2026 задач нет.", press(ButtonAction.TOMORROW));
+        Assertions.assertEquals("📋 На 11.12.2026 задач нет.",
+                press(ButtonAction.TOMORROW));
     }
 
     /**
@@ -159,7 +170,8 @@ class ResponseServiceTest {
     @Test
     void shouldAskDateAgainOnWrongFormat() {
         say("/show_tasklist");
-        Assertions.assertEquals("Введите дату (ДД.ММ.ГГГГ)", press(ButtonAction.CUSTOM_DATE));
+        Assertions.assertEquals("Введите дату (ДД.ММ.ГГГГ)",
+                press(ButtonAction.CUSTOM_DATE));
         Assertions.assertEquals(badDate, say("10.12.26"));
         Assertions.assertEquals(badDate, say("31.02.2026"));
         Assertions.assertEquals("📋 На 10.12.2026 задач нет.", say("10.12.2026"));
@@ -177,8 +189,11 @@ class ResponseServiceTest {
         press(ButtonAction.NO);
         press(ButtonAction.NO);
 
-        Assertions.assertEquals("Отправьте ID задачи или выберите день для удаления:", say("/delete_task"));
-        Assertions.assertEquals(listHeaderToday + "\n1. Купить хлеб - 1 - 10.12.2026 - ⭕\n2. Позвонить маме - 2 - 10.12.2026 - ⭕\n" + "\n"
+        Assertions.assertEquals("Отправьте ID задачи или выберите день для удаления:",
+                say("/delete_task"));
+        Assertions.assertEquals(listHeaderToday
+                + "\n1. Купить хлеб - 1 - 10.12.2026 - ⭕\n2. Позвонить маме - 2 - "
+                        + "10.12.2026 - ⭕\n" + "\n"
                         + "Напишите номер задачи, которую хотите удалить.",
                 press(ButtonAction.TODAY));
 
@@ -186,7 +201,8 @@ class ResponseServiceTest {
         Assertions.assertEquals("🗑 Задача удалена.", press(ButtonAction.DELETE_CONFIRM));
 
         say("/show_tasklist");
-        Assertions.assertEquals(listHeaderToday + "\n1. Позвонить маме - 2 - 10.12.2026 - ⭕",
+        Assertions.assertEquals(listHeaderToday
+                + "\n1. Позвонить маме - 2 - 10.12.2026 - ⭕",
                 press(ButtonAction.TODAY));
     }
 
@@ -235,7 +251,8 @@ class ResponseServiceTest {
     @Test
     void shouldAskForIdOrDayOnNonNumber() {
         say("/delete_task");
-        Assertions.assertEquals("❌ Введите ID задачи (число) или выберите день кнопкой.", say("abc"));
+        Assertions.assertEquals("❌ Введите ID задачи (число) или выберите день кнопкой.",
+                say("abc"));
     }
 
     /**
@@ -246,7 +263,8 @@ class ResponseServiceTest {
         addDefaultTask();
         say("/delete_task");
         press(ButtonAction.TODAY);
-        Assertions.assertEquals("❌ Введите номер задачи из списка (от 1 до 1).", say("5"));
+        Assertions.assertEquals("❌ Введите номер задачи из списка (от 1 до 1).",
+                say("5"));
     }
 
     /**
@@ -256,8 +274,10 @@ class ResponseServiceTest {
     void shouldEditTextByNumberFromList() {
         addDefaultTask();
 
-        Assertions.assertEquals("Отправьте ID задачи или выберите день для редактирования:", say("/edit_task"));
-        Assertions.assertEquals(listHeaderToday + "\n1. Купить хлеб - 1 - 10.12.2026 - ⭕\n" + "\n"
+        Assertions.assertEquals("Отправьте ID задачи или выберите день для "
+                + "редактирования:", say("/edit_task"));
+        Assertions.assertEquals(listHeaderToday
+                + "\n1. Купить хлеб - 1 - 10.12.2026 - ⭕\n" + "\n"
                         + "Напишите номер задачи, которую хотите изменить.",
                 press(ButtonAction.TODAY));
         Assertions.assertEquals("Что изменить?", say("1"));
@@ -265,7 +285,8 @@ class ResponseServiceTest {
         Assertions.assertEquals("✅ Задача обновлена.", say("Купить масло"));
 
         say("/show_tasklist");
-        Assertions.assertEquals(listHeaderToday + "\n1. Купить масло - 1 - 10.12.2026 - ⭕",
+        Assertions.assertEquals(listHeaderToday
+                + "\n1. Купить масло - 1 - 10.12.2026 - ⭕",
                 press(ButtonAction.TODAY));
     }
 
@@ -321,7 +342,8 @@ class ResponseServiceTest {
 
         say("/show_tasklist");
 
-        String expectedList = listHeaderToday + "\n1. Сделать дз - 1 - 10.12.2026 18:30 → дедлайн 12.12.2026 20:00 - ⭕";
+        String expectedList = listHeaderToday
+                + "\n1. Сделать дз - 1 - 10.12.2026 18:30 → дедлайн 12.12.2026 20:00 - ⭕";
         Assertions.assertEquals(expectedList, press(ButtonAction.TODAY));
     }
 
@@ -335,7 +357,9 @@ class ResponseServiceTest {
         say("/show_tasklist");
         press(ButtonAction.TODAY);
 
-        Assertions.assertEquals("Выберите номер/номера задач в списке, которые необходимо пометить выполненными. Если задач несколько введите номера через пробел.",
+        Assertions.assertEquals("Выберите номер/номера задач в списке, которые "
+                + "необходимо пометить выполненными. Если задач несколько, введите "
+                        + "номера через пробел.",
                 press(ButtonAction.MARK_DONE));
 
         Assertions.assertEquals(

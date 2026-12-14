@@ -1,16 +1,16 @@
+package bot.ui;
+
+import bot.model.ButtonAction;
+
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Набор готовых ответов бота с inline-кнопками.
  */
 public class Button {
-
-    /**
-     * Создает экземпляр набора ответов.
-     */
-    public Button() {
-    }
 
     /**
      * @param text текст сообщения @return ответ с кнопкой отмены
@@ -50,70 +50,94 @@ public class Button {
      */
     public BotResponse yesNo(String text) {
         return new BotResponse(text, rows(
-                row(button(ButtonAction.YES), button(ButtonAction.NO), button(ButtonAction.CANCEL))));
+                row(button(ButtonAction.YES), button(ButtonAction.NO),
+                        button(ButtonAction.CANCEL))));
     }
 
     /**
      * @param text текст сообщения @return ответ с кнопкой пометки выполнения
      */
     public BotResponse markDone(String text) {
-        return new BotResponse(text, rows(
-                row(button(ButtonAction.MARK_DONE))));
+        return new BotResponse(text, rows(row(button(ButtonAction.MARK_DONE))));
     }
 
     /**
-     * Создает ответ с выбором дня для /show_tasklist: Сегодня, Завтра,
-     * Ввести дату, Только с дедлайном и Отмена.
-     *
      * @param text текст сообщения
-     * @return ответ с кнопками выбора дня
+     * @return выбор дня для /show_tasklist с фильтром по дедлайну
      */
     public BotResponse showDayChoice(String text) {
         return new BotResponse(text, rows(
-                row(
-                        button(ButtonAction.TODAY),
-                        button(ButtonAction.TOMORROW),
+                row(button(ButtonAction.TODAY), button(ButtonAction.TOMORROW),
                         button(ButtonAction.CUSTOM_DATE)),
-                row(
-                        button(ButtonAction.ONLY_DEADLINE),
+                row(button(ButtonAction.ONLY_DEADLINE),
                         button(ButtonAction.CANCEL))));
     }
 
     /**
-     * Создает ответ с готовыми интервалами дат: неделя, 2 недели, месяц и Отмена.
-     *
-     * @param text текст сообщения
-     * @return ответ с кнопками выбора интервала
+     * @param text текст сообщения @return ответ с выбором интервала
      */
     public BotResponse intervalChoice(String text) {
         return new BotResponse(text, rows(
-                row(
-                        button(ButtonAction.WEEK),
-                        button(ButtonAction.TWO_WEEKS),
+                row(button(ButtonAction.WEEK), button(ButtonAction.TWO_WEEKS),
                         button(ButtonAction.MONTH)),
                 row(button(ButtonAction.CANCEL))));
     }
 
     /**
-     * @param id идентификатор из нажатой кнопки @return действие или null
+     * @param text   текст страницы списка
+     * @param page   текущая страница
+     * @param total  всего страниц
+     * @param bottom кнопка под списком (может быть null)
+     * @return ответ с кнопками списка
      */
-    public ButtonAction fromId(String id) {
-        if (id == null) return null;
+    public BotResponse taskList(String text, int page, int total,
+                                ButtonAction bottom) {
+        List<List<ResponseButton>> keyboard = new ArrayList<>();
+        if (total > 1) {
+            keyboard.add(row(
+                    button(ButtonAction.PREV_PAGE),
+                    new ResponseButton(page + "/" + total,
+                            ButtonAction.PAGE_INFO.id()),
+                    button(ButtonAction.NEXT_PAGE)));
+        }
+        if (bottom != null) {
+            keyboard.add(row(button(bottom)));
+        }
+        return new BotResponse(text, keyboard);
+    }
+
+    /**
+     * @param id идентификатор нажатой кнопки
+     * @return действие, если идентификатор известен
+     */
+    public Optional<ButtonAction> fromId(String id) {
+        if (id == null) {
+            return Optional.empty();
+        }
         try {
-            return ButtonAction.valueOf(id);
+            return Optional.of(ButtonAction.valueOf(id));
         } catch (IllegalArgumentException e) {
-            return null;
+            return Optional.empty();
         }
     }
 
+    /**
+     * @param action действие @return кнопка для Telegram
+     */
     private ResponseButton button(ButtonAction action) {
         return new ResponseButton(action.label(), action.id());
     }
 
+    /**
+     * @param buttons кнопки одного ряда @return ряд кнопок
+     */
     private List<ResponseButton> row(ResponseButton... buttons) {
         return Arrays.asList(buttons);
     }
 
+    /**
+     * @param rows ряды кнопок @return список рядов
+     */
     @SafeVarargs
     private final List<List<ResponseButton>> rows(List<ResponseButton>... rows) {
         return Arrays.asList(rows);

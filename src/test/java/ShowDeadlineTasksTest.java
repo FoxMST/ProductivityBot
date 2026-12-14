@@ -1,3 +1,7 @@
+package bot.logic;
+
+import bot.ui.BotResponse;
+import bot.ui.ResponseButton;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +24,6 @@ public class ShowDeadlineTasksTest {
                     + "Формат: (Номер) - (Задача) - (ID) - (Дата, время) - "
                     + "(Дедлайн) - (Статус):";
 
-    private TaskStorage storage;
     private ResponseService bot;
 
     /**
@@ -32,18 +35,33 @@ public class ShowDeadlineTasksTest {
                 Instant.parse("2026-11-16T10:00:00Z"),
                 ZoneId.of("UTC"));
 
-        storage = new TaskStorage();
-        bot = new ResponseService(clock, storage);
+        bot = new ResponseService(clock);
 
-        storage.addTask("Купить хлеб", LocalDate.of(2026, 11, 17), null,
-                LocalDate.of(2026, 12, 11), LocalTime.of(18, 0));
-        storage.addTask("Позвонить маме", LocalDate.of(2026, 11, 19), null,
-                LocalDate.of(2026, 12, 17), LocalTime.of(11, 0));
-        storage.addTask("Написать отчёт", LocalDate.of(2026, 11, 18), null,
-                LocalDate.of(2026, 12, 20), LocalTime.of(8, 0));
-        storage.addTask("Без дедлайна", LocalDate.of(2026, 11, 17));
-        storage.addTask("Далекая задача", LocalDate.of(2026, 11, 25), null,
-                LocalDate.of(2026, 12, 1), null);
+        addTask("Купить хлеб", "17.11.2026", "11.12.2026 18:00");
+        addTask("Позвонить маме", "19.11.2026", "17.12.2026 11:00");
+        addTask("Написать отчёт", "18.11.2026", "20.12.2026 08:00");
+        addTask("Без дедлайна", "17.11.2026", null);
+        addTask("Далекая задача", "25.11.2026", "01.12.2026");
+    }
+
+    /**
+     * Добавляет задачу через диалог с ботом.
+     *
+     * @param text     текст задачи
+     * @param date     дата задачи
+     * @param deadline дедлайн или null, если он не нужен
+     */
+    private void addTask(String text, String date, String deadline) {
+        say("/add_task");
+        say(text);
+        say(date);
+        press("NO");
+        if (deadline == null) {
+            press("NO");
+            return;
+        }
+        press("YES");
+        say(deadline);
     }
 
     /**
@@ -68,7 +86,9 @@ public class ShowDeadlineTasksTest {
 
         BotResponse response = press("ONLY_DEADLINE");
 
-        Assertions.assertEquals("Введите интервал в формате ДД.ММ.ГГГГ-ДД.ММ.ГГГГ, чтобы показать задачи с дедлайном за этот период, или выберите диапазон кнопкой:", response.getText());
+        Assertions.assertEquals("Введите интервал в формате ДД.ММ.ГГГГ-ДД.ММ.ГГГГ, "
+                + "чтобы показать задачи с дедлайном за этот период, или выберите "
+                        + "диапазон кнопкой:", response.getText());
         Assertions.assertTrue(hasButton(response, "WEEK"));
         Assertions.assertTrue(hasButton(response, "TWO_WEEKS"));
         Assertions.assertTrue(hasButton(response, "MONTH"));
@@ -103,8 +123,10 @@ public class ShowDeadlineTasksTest {
 
         String text = press("WEEK").getText();
 
-        String expected = "📋 Задачи с дедлайном на интервале 16.11.2026-22.11.2026 в порядке срочности.\n"
-                + "Формат: (Номер) - (Задача) - (ID) - (Дата, время) - (Дедлайн) - (Статус):\n"
+        String expected = "📋 Задачи с дедлайном на интервале 16.11.2026-22.11.2026 в "
+                + "порядке срочности.\n"
+                + "Формат: (Номер) - (Задача) - (ID) - (Дата, время) - (Дедлайн) - "
+                        + "(Статус):\n"
                 + "1. Купить хлеб - 1 - 17.11.2026 → дедлайн 11.12.2026 18:00 - ⭕\n"
                 + "2. Позвонить маме - 2 - 19.11.2026 → дедлайн 17.12.2026 11:00 - ⭕\n"
                 + "3. Написать отчёт - 3 - 18.11.2026 → дедлайн 20.12.2026 08:00 - ⭕";
@@ -122,8 +144,10 @@ public class ShowDeadlineTasksTest {
 
         String text = press("TWO_WEEKS").getText();
 
-        String expected = "📋 Задачи с дедлайном на интервале 16.11.2026-29.11.2026 в порядке срочности.\n"
-                + "Формат: (Номер) - (Задача) - (ID) - (Дата, время) - (Дедлайн) - (Статус):\n"
+        String expected = "📋 Задачи с дедлайном на интервале 16.11.2026-29.11.2026 в "
+                + "порядке срочности.\n"
+                + "Формат: (Номер) - (Задача) - (ID) - (Дата, время) - (Дедлайн) - "
+                        + "(Статус):\n"
                 + "1. Далекая задача - 5 - 25.11.2026 → дедлайн 01.12.2026 - ⭕\n"
                 + "2. Купить хлеб - 1 - 17.11.2026 → дедлайн 11.12.2026 18:00 - ⭕\n"
                 + "3. Позвонить маме - 2 - 19.11.2026 → дедлайн 17.12.2026 11:00 - ⭕\n"
@@ -141,8 +165,10 @@ public class ShowDeadlineTasksTest {
 
         String text = press("MONTH").getText();
 
-        String expected = "📋 Задачи с дедлайном на интервале 16.11.2026-16.12.2026 в порядке срочности.\n"
-                + "Формат: (Номер) - (Задача) - (ID) - (Дата, время) - (Дедлайн) - (Статус):\n"
+        String expected = "📋 Задачи с дедлайном на интервале 16.11.2026-16.12.2026 в "
+                + "порядке срочности.\n"
+                + "Формат: (Номер) - (Задача) - (ID) - (Дата, время) - (Дедлайн) - "
+                        + "(Статус):\n"
                 + "1. Далекая задача - 5 - 25.11.2026 → дедлайн 01.12.2026 - ⭕\n"
                 + "2. Купить хлеб - 1 - 17.11.2026 → дедлайн 11.12.2026 18:00 - ⭕\n"
                 + "3. Позвонить маме - 2 - 19.11.2026 → дедлайн 17.12.2026 11:00 - ⭕\n"
@@ -181,7 +207,8 @@ public class ShowDeadlineTasksTest {
                 "17/11/2026-19/11/2026"
         };
 
-        String expectedError = "❌ Неправильный формат. Введите ДД.ММ.ГГГГ-ДД.ММ.ГГГГ (начало не позже конца) или выберите диапазон кнопкой:";
+        String expectedError = "❌ Неправильный формат. Введите ДД.ММ.ГГГГ-ДД.ММ.ГГГГ "
+                + "(начало не позже конца) или выберите диапазон кнопкой:";
 
         for (String input : invalidInputs) {
             BotResponse response = say(input);
@@ -205,13 +232,18 @@ public class ShowDeadlineTasksTest {
      */
     @Test
     public void completedTaskShouldRemainInDeadlineList() {
-        storage.markTaskDone(1);
+        openIntervalQuestion();
+        say("17.11.2026-19.11.2026");
+        press("MARK_DONE");
+        say("1");
 
         openIntervalQuestion();
         String text = say("17.11.2026-19.11.2026").getText();
 
-        String expected = "📋 Задачи с дедлайном на интервале 17.11.2026-19.11.2026 в порядке срочности.\n"
-                + "Формат: (Номер) - (Задача) - (ID) - (Дата, время) - (Дедлайн) - (Статус):\n"
+        String expected = "📋 Задачи с дедлайном на интервале 17.11.2026-19.11.2026 в "
+                + "порядке срочности.\n"
+                + "Формат: (Номер) - (Задача) - (ID) - (Дата, время) - (Дедлайн) - "
+                        + "(Статус):\n"
                 + "1. Купить хлеб - 1 - 17.11.2026 → дедлайн 11.12.2026 18:00 - ✅\n"
                 + "2. Позвонить маме - 2 - 19.11.2026 → дедлайн 17.12.2026 11:00 - ⭕\n"
                 + "3. Написать отчёт - 3 - 18.11.2026 → дедлайн 20.12.2026 08:00 - ⭕";
@@ -231,10 +263,18 @@ public class ShowDeadlineTasksTest {
 
         BotResponse response = say("0 7 abc");
 
-        Assertions.assertEquals("❌ Неверные номера. Попробуйте еще раз:", response.getText());
-        Assertions.assertFalse(storage.getTaskById(1).isDone());
-        Assertions.assertFalse(storage.getTaskById(2).isDone());
-        Assertions.assertFalse(storage.getTaskById(3).isDone());
+        Assertions.assertEquals("❌ Неверные номера. Попробуйте еще раз:",
+                response.getText());
+
+        openIntervalQuestion();
+        String text = say("17.11.2026-19.11.2026").getText();
+
+        String expected = HEADER
+                + "\n1. Купить хлеб - 1 - 17.11.2026 → дедлайн 11.12.2026 18:00 - ⭕"
+                + "\n2. Позвонить маме - 2 - 19.11.2026 → дедлайн 17.12.2026 11:00 - ⭕"
+                + "\n3. Написать отчёт - 3 - 18.11.2026 → дедлайн 20.12.2026 08:00 - ⭕";
+
+        Assertions.assertEquals(expected, text);
     }
 
     /**
