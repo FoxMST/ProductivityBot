@@ -18,8 +18,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * Тонкий диспетчер: маршрутизирует команды и состояния,
- * предоставляет колбэки для их обработчиков.
+ * Диспетчер: маршрутизирует команды и состояния
  */
 public class ResponseService implements CommandRegistry.CommandRouter {
 
