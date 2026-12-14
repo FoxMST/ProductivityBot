@@ -1,3 +1,9 @@
+package bot;
+
+import bot.logic.ResponseService;
+import bot.ui.BotResponse;
+import bot.ui.ResponseButton;
+import bot.voice.VoiceRecognizer;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.GetFile;
@@ -19,7 +25,8 @@ import java.util.List;
 /**
  * Telegram-слой бота.
  * Принимает входящие обновления от Telegram API, передает текст
- * в {@link ResponseService} для формирования ответа и отправляет результат обратно.
+ * в {@link ResponseService} для формирования ответа
+ * и отправляет результат обратно.
  */
 public class ProductivityTelegramBot extends TelegramLongPollingBot {
 
@@ -76,7 +83,8 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
     public void onUpdateReceived(Update update) {
         if (update.hasMessage() && update.getMessage().hasText()) {
             long chatId = update.getMessage().getChatId();
-            send(chatId, botLogic.handleMessage(chatId, update.getMessage().getText()));
+            String text = update.getMessage().getText();
+            send(chatId, botLogic.handleMessage(chatId, text));
         } else if (update.hasMessage() && update.getMessage().hasVoice()) {
             handleVoice(update.getMessage());
         } else if (update.hasCallbackQuery()) {
@@ -121,7 +129,8 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
      * @throws TelegramApiException если Telegram не отдал файл
      * @throws IOException          если чтение файла не удалось
      */
-    private byte[] downloadVoice(Voice voice) throws TelegramApiException, IOException {
+    private byte[] downloadVoice(Voice voice)
+            throws TelegramApiException, IOException {
         org.telegram.telegrambots.meta.api.objects.File file =
                 execute(new GetFile(voice.getFileId()));
         try (InputStream stream = downloadFileAsStream(file)) {
@@ -163,7 +172,8 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
      */
     private void send(long chatId, List<BotResponse> responses) {
         for (BotResponse response : responses) {
-            SendMessage message = new SendMessage(String.valueOf(chatId), response.getText());
+            SendMessage message = new SendMessage(
+                    String.valueOf(chatId), response.getText());
             InlineKeyboardMarkup markup = toMarkup(response);
             if (markup != null) {
                 message.setReplyMarkup(markup);

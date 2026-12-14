@@ -1,3 +1,5 @@
+package bot.voice;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -12,7 +14,8 @@ import java.util.regex.Pattern;
 
 /**
  * Клиент API распознавания речи Groq.
- * Принимает голосовое сообщение в формате OGG/Opus и возвращает распознанный русский текст.
+ * Принимает голосовое сообщение в формате OGG/Opus
+ * и возвращает распознанный русский текст.
  */
 public class VoiceRecognizer {
 
@@ -66,7 +69,7 @@ public class VoiceRecognizer {
      * Создает клиент для API Groq с указанной моделью.
      *
      * @param apiKey API-ключ Groq, не пустой
-     * @param model  название модели; если пустое — используется модель по умолчанию
+     * @param model  название модели; если пустое — модель по умолчанию
      * @throws IllegalArgumentException если ключ пустой
      */
     public VoiceRecognizer(String apiKey, String model) {
@@ -74,7 +77,9 @@ public class VoiceRecognizer {
             throw new IllegalArgumentException("Не задан API-ключ распознавания речи");
         }
         this.apiKey = apiKey;
-        this.model = (model == null || model.isBlank()) ? DEFAULT_MODEL : model;
+        this.model = model == null || model.isBlank()
+                ? DEFAULT_MODEL
+                : model;
         this.client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .build();
@@ -101,12 +106,14 @@ public class VoiceRecognizer {
                     "Голосовое сообщение больше 25 МБ: " + audio.length + " байт");
         }
 
-        String boundary = "----Boundary" + UUID.randomUUID().toString().replace("-", "");
+        String boundary = "----Boundary"
+                + UUID.randomUUID().toString().replace("-", "");
         HttpRequest request = HttpRequest.newBuilder(URI.create(URL))
                 .timeout(Duration.ofSeconds(30))
                 .header("Authorization", "Bearer " + apiKey)
                 .header("Content-Type", "multipart/form-data; boundary=" + boundary)
-                .POST(HttpRequest.BodyPublishers.ofByteArray(buildBody(audio, boundary)))
+                .POST(HttpRequest.BodyPublishers.ofByteArray(
+                        buildBody(audio, boundary)))
                 .build();
 
         HttpResponse<String> response;
@@ -125,7 +132,7 @@ public class VoiceRecognizer {
     }
 
     /**
-     * Собирает тело запроса multipart/form-data: модель, язык, формат ответа и файл.
+     * Собирает тело multipart/form-data: модель, язык, формат ответа и файл.
      *
      * @param audio    содержимое записи
      * @param boundary разделитель частей
@@ -140,7 +147,8 @@ public class VoiceRecognizer {
         writeField(body, boundary, "temperature", "0");
 
         write(body, "--" + boundary + "\r\n");
-        write(body, "Content-Disposition: form-data; name=\"file\"; filename=\"voice.ogg\"\r\n");
+        write(body, "Content-Disposition: form-data; name=\"file\"; "
+                + "filename=\"voice.ogg\"\r\n");
         write(body, "Content-Type: audio/ogg\r\n\r\n");
         body.write(audio);
         write(body, "\r\n--" + boundary + "--\r\n");
