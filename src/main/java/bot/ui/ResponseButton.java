@@ -1,17 +1,22 @@
+package bot.ui;
+
 /**
- * Класс Inline-кнопки, которую видит пользователь.
+ * Inline-кнопка, которую видит пользователь.
  */
 public final class ResponseButton {
+
     /**
-     * Надпись на кнопке.
+     * Текст.
      */
     private final String text;
     /**
-     * Идентификатор действия.
+     * Идентификатор действия кнопки.
      */
     private final String actionId;
 
     /**
+     * Создает объект класса.
+     *
      * @param text     надпись на кнопке
      * @param actionId идентификатор действия
      */
@@ -21,9 +26,9 @@ public final class ResponseButton {
     }
 
     /**
-     * Возвращает надпись на кнопке.
+     * Возвращает текст.
      *
-     * @return надпись
+     * @return надпись на кнопке
      */
     public String getText() {
         return text;
@@ -32,7 +37,7 @@ public final class ResponseButton {
     /**
      * Возвращает идентификатор действия.
      *
-     * @return идентификатор
+     * @return идентификатор действия
      */
     public String getActionId() {
         return actionId;

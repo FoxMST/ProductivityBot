@@ -1,24 +1,27 @@
+package bot.model;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 
 /**
- * Класс для задач.
+ * Задача пользователя.
  */
 public class Task {
+
     /**
-     * Уникальный идентификатор задачи.
+     * Идентификатор задачи.
      */
     private final int id;
     /**
-     * Текст задачи.
+     * Текст.
      */
     private String text;
     /**
-     * Дата, на которую назначена задача.
+     * Дата задачи.
      */
     private LocalDate date;
     /**
-     * Рекомендуемое время начала выполнения.
+     * Время начала.
      */
     private LocalTime startTime;
     /**
@@ -30,12 +33,12 @@ public class Task {
      */
     private LocalTime deadlineTime;
     /**
-     * Статус выполнения (true = выполнена).
+     * Признак выполнения.
      */
     private boolean done;
 
     /**
-     * Создает задачу.
+     * Создает объект класса.
      *
      * @param id   идентификатор
      * @param text текст задачи
@@ -45,29 +48,28 @@ public class Task {
         this.id = id;
         this.text = text;
         this.date = date;
-        this.done = false;
     }
 
     /**
-     * Возвращает идентификатор задачи.
+     * Возвращает идентификатор.
      *
-     * @return целое число больше 0, уникальное для каждой задачи
+     * @return идентификатор задачи
      */
     public int getId() {
         return id;
     }
 
     /**
-     * Возвращает текст задачи.
+     * Возвращает текст.
      *
-     * @return текст задачи в том виде, в котором его ввел пользователь
+     * @return текст задачи
      */
     public String getText() {
         return text;
     }
 
     /**
-     * Устанавливает новый текст задачи.
+     * Меняет текст задачи.
      *
      * @param text новый текст задачи
      */
@@ -76,6 +78,8 @@ public class Task {
     }
 
     /**
+     * Возвращает дату задачи.
+     *
      * @return дата задачи
      */
     public LocalDate getDate() {
@@ -83,6 +87,8 @@ public class Task {
     }
 
     /**
+     * Меняет дату задачи.
+     *
      * @param date новая дата задачи
      */
     public void setDate(LocalDate date) {
@@ -90,6 +96,8 @@ public class Task {
     }
 
     /**
+     * Возвращает время начала.
+     *
      * @return рекомендуемое время начала
      */
     public LocalTime getStartTime() {
@@ -97,6 +105,8 @@ public class Task {
     }
 
     /**
+     * Меняет время начала.
+     *
      * @param startTime рекомендуемое время начала
      */
     public void setStartTime(LocalTime startTime) {
@@ -104,6 +114,8 @@ public class Task {
     }
 
     /**
+     * Возвращает дату дедлайна.
+     *
      * @return дата дедлайна
      */
     public LocalDate getDeadlineDate() {
@@ -111,6 +123,8 @@ public class Task {
     }
 
     /**
+     * Меняет дату дедлайна.
+     *
      * @param deadlineDate дата дедлайна
      */
     public void setDeadlineDate(LocalDate deadlineDate) {
@@ -118,6 +132,8 @@ public class Task {
     }
 
     /**
+     * Возвращает время дедлайна.
+     *
      * @return время дедлайна
      */
     public LocalTime getDeadlineTime() {
@@ -125,6 +141,8 @@ public class Task {
     }
 
     /**
+     * Меняет время дедлайна.
+     *
      * @param deadlineTime время дедлайна
      */
     public void setDeadlineTime(LocalTime deadlineTime) {
@@ -132,6 +150,8 @@ public class Task {
     }
 
     /**
+     * Проверяет, выполнена ли задача.
+     *
      * @return true, если задача выполнена
      */
     public boolean isDone() {
@@ -139,6 +159,8 @@ public class Task {
     }
 
     /**
+     * Меняет статус выполнения.
+     *
      * @param done новый статус выполнения
      */
     public void setDone(boolean done) {
