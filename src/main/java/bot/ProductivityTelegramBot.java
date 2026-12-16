@@ -32,7 +32,7 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
     private final ResponseService botLogic;
 
     /**
-     * Создает объект класса.
+     * Создает Telegram-адаптер с указанными учётными данными:
      *
      * @param token    токен бота
      * @param username имя бота
