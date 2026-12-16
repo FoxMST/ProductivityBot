@@ -27,6 +27,7 @@ public class TaskNotFoundException extends Exception {
      * @return идентификатор, по которому задача не найдена
      */
     public int getTaskId() {
+
         return taskId;
     }
 }

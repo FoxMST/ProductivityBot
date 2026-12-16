@@ -55,6 +55,7 @@ class ResponseServiceTest {
      * @return ответ сервиса
      */
     private String say(String text) {
+
         return join(bot.handleMessage(CHAT_ID, text));
     }
 
@@ -65,6 +66,7 @@ class ResponseServiceTest {
      * @return ответ сервиса
      */
     private String press(ButtonAction action) {
+
         return join(bot.handleAction(CHAT_ID, action.id()));
     }
 
@@ -96,6 +98,7 @@ class ResponseServiceTest {
      */
     @Test
     void unknownTextShouldReturnHelpHint() {
+
         Assertions.assertEquals(Messages.UNKNOWN, say("привет"));
     }
 
@@ -110,8 +113,9 @@ class ResponseServiceTest {
         String todayForOther = join(
                 bot.handleAction(OTHER_CHAT_ID, ButtonAction.TODAY.id()));
 
-        Assertions.assertTrue(
-                todayForOther.contains("задач нет"),
+        Assertions.assertEquals(
+                "📋 На 10.12.2026 задач нет.",
+                todayForOther,
                 "Пользователь " + OTHER_CHAT_ID
                         + " не должен видеть задачи пользователя " + CHAT_ID);
     }

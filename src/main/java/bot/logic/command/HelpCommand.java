@@ -23,6 +23,7 @@ public class HelpCommand implements Command {
      */
     @Override
     public String name() {
+
         return "/help";
     }
 
@@ -33,6 +34,7 @@ public class HelpCommand implements Command {
      */
     @Override
     public List<BotResponse> execute(UserSession session) {
+
         return List.of(new BotResponse(Messages.HELP));
     }
 }

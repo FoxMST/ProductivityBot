@@ -55,6 +55,7 @@ public class CommandRegistry {
      * @param command команда
      */
     private void register(Command command) {
+
         commands.put(command.name(), command);
     }
 

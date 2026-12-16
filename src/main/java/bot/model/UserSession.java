@@ -60,6 +60,7 @@ public class UserSession {
      * @return ID чата
      */
     public long getChatId() {
+
         return chatId;
     }
 
@@ -82,6 +83,7 @@ public class UserSession {
      * @return текущее состояние диалога
      */
     public State getState() {
+
         return state;
     }
 
@@ -91,6 +93,7 @@ public class UserSession {
      * @param state новое состояние
      */
     public void setState(State state) {
+
         this.state = state;
     }
 
@@ -100,6 +103,7 @@ public class UserSession {
      * @return выбранная дата, если есть
      */
     public Optional<LocalDate> getSelectedDate() {
+
         return Optional.ofNullable(selectedDate);
     }
 
@@ -109,6 +113,7 @@ public class UserSession {
      * @param selectedDate выбранная дата (может быть null)
      */
     public void setSelectedDate(LocalDate selectedDate) {
+
         this.selectedDate = selectedDate;
     }
 
@@ -118,6 +123,7 @@ public class UserSession {
      * @return ID задачи
      */
     public int getPendingTaskId() {
+
         return pendingTaskId;
     }
 
@@ -127,6 +133,7 @@ public class UserSession {
      * @param pendingTaskId ID задачи
      */
     public void setPendingTaskId(int pendingTaskId) {
+
         this.pendingTaskId = pendingTaskId;
     }
 
@@ -136,6 +143,7 @@ public class UserSession {
      * @return текст черновика, если есть
      */
     public Optional<String> getPendingText() {
+
         return Optional.ofNullable(pendingText);
     }
 
@@ -145,6 +153,7 @@ public class UserSession {
      * @param pendingText текст черновика
      */
     public void setPendingText(String pendingText) {
+
         this.pendingText = pendingText;
     }
 
@@ -154,6 +163,7 @@ public class UserSession {
      * @return время начала черновика, если есть
      */
     public Optional<LocalTime> getPendingTime() {
+
         return Optional.ofNullable(pendingTime);
     }
 
@@ -163,6 +173,7 @@ public class UserSession {
      * @param pendingTime время начала черновика
      */
     public void setPendingTime(LocalTime pendingTime) {
+
         this.pendingTime = pendingTime;
     }
 
@@ -172,6 +183,7 @@ public class UserSession {
      * @return дата дедлайна черновика, если есть
      */
     public Optional<LocalDate> getPendingDeadlineDate() {
+
         return Optional.ofNullable(pendingDeadlineDate);
     }
 
@@ -190,6 +202,7 @@ public class UserSession {
      * @return время дедлайна черновика, если есть
      */
     public Optional<LocalTime> getPendingDeadlineTime() {
+
         return Optional.ofNullable(pendingDeadlineTime);
     }
 

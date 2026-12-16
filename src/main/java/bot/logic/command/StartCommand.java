@@ -23,6 +23,7 @@ public class StartCommand implements Command {
      */
     @Override
     public String name() {
+
         return "/start";
     }
 
@@ -33,6 +34,7 @@ public class StartCommand implements Command {
      */
     @Override
     public List<BotResponse> execute(UserSession session) {
+
         return List.of(new BotResponse(Messages.START));
     }
 }
