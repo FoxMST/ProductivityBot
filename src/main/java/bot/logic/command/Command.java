@@ -11,11 +11,15 @@ import java.util.List;
 public interface Command {
 
     /**
+     * Возвращает имя команды.
+     *
      * @return текст команды, например "/add_task"
      */
     String name();
 
     /**
+     * Выполняет команду.
+     *
      * @param session сессия пользователя
      * @return ответы бота
      */

@@ -22,10 +22,18 @@ import java.util.List;
  */
 public class ProductivityTelegramBot extends TelegramLongPollingBot {
 
+    /**
+     * Имя бота в Telegram.
+     */
     private final String username;
+    /**
+     * Логика формирования ответов.
+     */
     private final ResponseService botLogic;
 
     /**
+     * Создает Telegram-адаптер с указанными учётными данными:
+     *
      * @param token    токен бота
      * @param username имя бота
      */
@@ -35,11 +43,19 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
         this.botLogic = new ResponseService();
     }
 
+    /**
+     * Возвращает имя бота.
+     * @return имя бота
+     */
     @Override
     public String getBotUsername() {
         return username;
     }
 
+    /**
+     * Обрабатывает обновление от Telegram.
+     * @param update обновление
+     */
     @Override
     public void onUpdateReceived(Update update) {
         if (update.hasMessage() && update.getMessage().hasText()) {
@@ -51,6 +67,10 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
         }
     }
 
+    /**
+     * Обрабатывает нажатие кнопки.
+     * @param query нажатие
+     */
     private void handleCallback(CallbackQuery query) {
         long chatId = query.getMessage().getChatId();
 
@@ -80,6 +100,11 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
         send(chatId, botLogic.handleAction(chatId, query.getData()));
     }
 
+    /**
+     * Отправляет ответы в чат.
+     * @param chatId    ID чата
+     * @param responses ответы
+     */
     private void send(long chatId, List<BotResponse> responses) {
         for (BotResponse response : responses) {
             SendMessage message = new SendMessage(
@@ -98,6 +123,11 @@ public class ProductivityTelegramBot extends TelegramLongPollingBot {
         }
     }
 
+    /**
+     * Переводит кнопки ответа в клавиатуру Telegram.
+     * @param response ответ
+     * @return клавиатура или null
+     */
     private InlineKeyboardMarkup toMarkup(BotResponse response) {
         if (response.getKeyboard().isEmpty()) {
             return null;

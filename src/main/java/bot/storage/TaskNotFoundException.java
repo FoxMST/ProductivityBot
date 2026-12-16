@@ -6,9 +6,14 @@ package bot.storage;
  */
 public class TaskNotFoundException extends Exception {
 
+    /**
+     * Идентификатор ненайденной задачи.
+     */
     private final int taskId;
 
     /**
+     * Создает объект класса.
+     *
      * @param taskId идентификатор, по которому задача не найдена
      */
     public TaskNotFoundException(int taskId) {
@@ -17,6 +22,8 @@ public class TaskNotFoundException extends Exception {
     }
 
     /**
+     * Возвращает номер ненайденной задачи.
+     *
      * @return идентификатор, по которому задача не найдена
      */
     public int getTaskId() {

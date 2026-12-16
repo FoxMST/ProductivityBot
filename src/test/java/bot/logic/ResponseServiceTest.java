@@ -17,11 +17,25 @@ import java.util.stream.Collectors;
  */
 class ResponseServiceTest {
 
+    /**
+     * ID основного пользователя.
+     */
     private static final long CHAT_ID = 1L;
+
+    /**
+     * ID второго пользователя.
+     */
     private static final long OTHER_CHAT_ID = 2L;
-    private static final String HEADER_DAY1 = String.format(
+
+    /**
+     * Заголовок списка за 10.12.2026.
+     */
+    private final String headerDay1 = String.format(
             Messages.LIST_HEADER, "10.12.2026");
 
+    /**
+     * Тестируемый сервис.
+     */
     private ResponseService bot;
 
     /**
@@ -110,7 +124,7 @@ class ResponseServiceTest {
         addDefaultTask();
         say("/show_tasklist");
         Assertions.assertEquals(
-                HEADER_DAY1 + "\n1. Купить хлеб - 1 - 10.12.2026 - ⭕",
+                headerDay1 + "\n1. Купить хлеб - 1 - 10.12.2026 - ⭕",
                 press(ButtonAction.TODAY));
     }
 
@@ -168,7 +182,7 @@ class ResponseServiceTest {
                 press(ButtonAction.CANCEL));
         say("/show_tasklist");
         Assertions.assertEquals(
-                HEADER_DAY1 + "\n1. Купить хлеб - 1 - 10.12.2026 - ⭕",
+                headerDay1 + "\n1. Купить хлеб - 1 - 10.12.2026 - ⭕",
                 press(ButtonAction.TODAY));
     }
 
@@ -198,7 +212,7 @@ class ResponseServiceTest {
         Assertions.assertEquals(Messages.TASK_ADDED,
                 say("12.12.2026 20:00"));
         say("/show_tasklist");
-        String expected = HEADER_DAY1
+        String expected = headerDay1
                 + "\n1. Сделать дз - 1 - 10.12.2026 18:30"
                 + " → дедлайн 12.12.2026 20:00 - ⭕";
         Assertions.assertEquals(expected, press(ButtonAction.TODAY));
@@ -222,7 +236,41 @@ class ResponseServiceTest {
                 say("1"));
         say("/show_tasklist");
         Assertions.assertEquals(
-                HEADER_DAY1 + "\n1. Купить хлеб - 1 - 10.12.2026 - ✅",
+                headerDay1 + "\n1. Купить хлеб - 1 - 10.12.2026 - ✅",
+                press(ButtonAction.TODAY));
+    }
+
+    /**
+     * Проверяет, что перенос задачи на другую дату убирает ее из старого дня.
+     */
+    @Test
+    void shouldMoveTaskToAnotherDate() {
+        addDefaultTask();
+        say("/edit_task");
+        say("1");
+        press(ButtonAction.EDIT_DATETIME);
+        Assertions.assertEquals(Messages.TASK_UPDATED, say("11.12.2026"));
+
+        say("/show_tasklist");
+        Assertions.assertEquals(
+                "📋 На 10.12.2026 задач нет.",
+                press(ButtonAction.TODAY));
+    }
+
+    /**
+     * Проверяет изменение текста задачи.
+     */
+    @Test
+    void shouldEditText() {
+        addDefaultTask();
+        say("/edit_task");
+        say("1");
+        press(ButtonAction.EDIT_TEXT);
+        Assertions.assertEquals(Messages.TASK_UPDATED, say("Купить молоко"));
+
+        say("/show_tasklist");
+        Assertions.assertEquals(
+                headerDay1 + "\n1. Купить молоко - 1 - 10.12.2026 - ⭕",
                 press(ButtonAction.TODAY));
     }
 }

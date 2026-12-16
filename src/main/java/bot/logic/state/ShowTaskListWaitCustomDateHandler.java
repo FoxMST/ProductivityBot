@@ -16,11 +16,22 @@ import java.util.List;
  */
 public class ShowTaskListWaitCustomDateHandler implements StateHandler {
 
+    /**
+     * Ответы с кнопками.
+     */
     private final Button buttons;
+    /**
+     * Разбор и форматирование даты и времени.
+     */
     private final DateTimeParser parser;
+    /**
+     * Показ задач за день.
+     */
     private final DayShower dayShower;
 
     /**
+     * Создает объект класса.
+     *
      * @param buttons   кнопки
      * @param parser    парсер
      * @param dayShower колбэк показа дня
@@ -33,11 +44,21 @@ public class ShowTaskListWaitCustomDateHandler implements StateHandler {
         this.dayShower = dayShower;
     }
 
+    /**
+     * Возвращает обрабатываемое состояние.
+     * @return состояние диалога
+     */
     @Override
     public State state() {
         return State.SHOW_TASKLIST_WAIT_CUSTOM_DATE;
     }
 
+    /**
+     * Обрабатывает ввод пользователя.
+     * @param session сессия пользователя
+     * @param text    ввод пользователя
+     * @return ответы бота
+     */
     @Override
     public List<BotResponse> handle(UserSession session, String text) {
         try {
@@ -53,6 +74,8 @@ public class ShowTaskListWaitCustomDateHandler implements StateHandler {
     public interface DayShower {
 
         /**
+         * Показывает задачи на дату.
+         *
          * @param session сессия
          * @param date    дата
          * @param flow    контекст

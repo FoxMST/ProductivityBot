@@ -12,10 +12,18 @@ import java.util.List;
  */
 public class EditTaskCommand implements Command {
 
+    /**
+     * Ответы с кнопками.
+     */
     private final Button buttons;
+    /**
+     * Переходы между шагами.
+     */
     private final CommandRegistry.CommandRouter router;
 
     /**
+     * Создает объект класса.
+     *
      * @param buttons кнопки
      * @param router  маршрутизатор шагов
      */
@@ -24,11 +32,20 @@ public class EditTaskCommand implements Command {
         this.router = router;
     }
 
+    /**
+     * Возвращает имя команды.
+     * @return имя команды
+     */
     @Override
     public String name() {
         return "/edit_task";
     }
 
+    /**
+     * Выполняет команду.
+     * @param session сессия пользователя
+     * @return ответы бота
+     */
     @Override
     public List<BotResponse> execute(UserSession session) {
         return router.ask(session, State.EDIT_TASK_WAIT_ID_OR_DATE,

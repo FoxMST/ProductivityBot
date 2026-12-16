@@ -8,15 +8,38 @@ import java.time.LocalTime;
  */
 public class Task {
 
+    /**
+     * Идентификатор задачи.
+     */
     private final int id;
+    /**
+     * Текст.
+     */
     private String text;
+    /**
+     * Дата задачи.
+     */
     private LocalDate date;
+    /**
+     * Время начала.
+     */
     private LocalTime startTime;
+    /**
+     * Дата дедлайна.
+     */
     private LocalDate deadlineDate;
+    /**
+     * Время дедлайна.
+     */
     private LocalTime deadlineTime;
+    /**
+     * Признак выполнения.
+     */
     private boolean done;
 
     /**
+     * Создает объект класса.
+     *
      * @param id   идентификатор
      * @param text текст задачи
      * @param date дата задачи
@@ -25,9 +48,12 @@ public class Task {
         this.id = id;
         this.text = text;
         this.date = date;
+        this.done = false;
     }
 
     /**
+     * Возвращает идентификатор.
+     *
      * @return идентификатор задачи
      */
     public int getId() {
@@ -35,6 +61,8 @@ public class Task {
     }
 
     /**
+     * Возвращает текст.
+     *
      * @return текст задачи
      */
     public String getText() {
@@ -42,6 +70,8 @@ public class Task {
     }
 
     /**
+     * Меняет текст задачи.
+     *
      * @param text новый текст задачи
      */
     public void setText(String text) {
@@ -49,6 +79,8 @@ public class Task {
     }
 
     /**
+     * Возвращает дату задачи.
+     *
      * @return дата задачи
      */
     public LocalDate getDate() {
@@ -56,6 +88,8 @@ public class Task {
     }
 
     /**
+     * Меняет дату задачи.
+     *
      * @param date новая дата задачи
      */
     public void setDate(LocalDate date) {
@@ -63,6 +97,8 @@ public class Task {
     }
 
     /**
+     * Возвращает время начала.
+     *
      * @return рекомендуемое время начала
      */
     public LocalTime getStartTime() {
@@ -70,6 +106,8 @@ public class Task {
     }
 
     /**
+     * Меняет время начала.
+     *
      * @param startTime рекомендуемое время начала
      */
     public void setStartTime(LocalTime startTime) {
@@ -77,6 +115,8 @@ public class Task {
     }
 
     /**
+     * Возвращает дату дедлайна.
+     *
      * @return дата дедлайна
      */
     public LocalDate getDeadlineDate() {
@@ -84,6 +124,8 @@ public class Task {
     }
 
     /**
+     * Меняет дату дедлайна.
+     *
      * @param deadlineDate дата дедлайна
      */
     public void setDeadlineDate(LocalDate deadlineDate) {
@@ -91,6 +133,8 @@ public class Task {
     }
 
     /**
+     * Возвращает время дедлайна.
+     *
      * @return время дедлайна
      */
     public LocalTime getDeadlineTime() {
@@ -98,6 +142,8 @@ public class Task {
     }
 
     /**
+     * Меняет время дедлайна.
+     *
      * @param deadlineTime время дедлайна
      */
     public void setDeadlineTime(LocalTime deadlineTime) {
@@ -105,6 +151,8 @@ public class Task {
     }
 
     /**
+     * Проверяет, выполнена ли задача.
+     *
      * @return true, если задача выполнена
      */
     public boolean isDone() {
@@ -112,6 +160,8 @@ public class Task {
     }
 
     /**
+     * Меняет статус выполнения.
+     *
      * @param done новый статус выполнения
      */
     public void setDone(boolean done) {

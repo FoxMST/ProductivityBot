@@ -5,6 +5,9 @@ package bot.logic;
  */
 public final class Messages {
 
+    /**
+     * Приветствие.
+     */
     public static final String START =
             "👋 Привет! Я бот-продуктивность.\n"
                     + "Напиши /help, чтобы увидеть команды.";
@@ -38,6 +41,9 @@ public final class Messages {
             "📋 Задачи на %s. Формат: (Номер) - (Задача) - (ID) - "
                     + "(Время) - (Дедлайн) - (Статус):";
 
+    /**
+     * Запрещает создавать экземпляры.
+     */
     private Messages() {
     }
 }

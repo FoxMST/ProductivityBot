@@ -12,6 +12,8 @@ import java.time.LocalTime;
 public record ParsedDateTime(LocalDate date, LocalTime time) {
 
     /**
+     * Проверяет, что ничего не распознано.
+     *
      * @return true, если не распознано ни даты, ни времени
      */
     public boolean isEmpty() {

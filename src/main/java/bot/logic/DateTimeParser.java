@@ -11,9 +11,18 @@ import java.time.format.ResolverStyle;
  */
 public class DateTimeParser {
 
+    /**
+     * Формат даты.
+     */
     private final DateTimeFormatter dateFormat;
+    /**
+     * Формат времени.
+     */
     private final DateTimeFormatter timeFormat;
 
+    /**
+     * Создает разборщик даты и времени.
+     */
     public DateTimeParser() {
         this.dateFormat = DateTimeFormatter.ofPattern("dd.MM.uuuu")
                 .withResolverStyle(ResolverStyle.STRICT);
@@ -21,6 +30,8 @@ public class DateTimeParser {
     }
 
     /**
+     * Разбирает дату и/или время.
+     *
      * @param text ввод пользователя
      * @return распознанные дата и/или время
      * @throws DateTimeParseException если формат неверен
@@ -40,6 +51,8 @@ public class DateTimeParser {
     }
 
     /**
+     * Разбирает дату.
+     *
      * @param text ввод пользователя
      * @return дата
      * @throws DateTimeParseException если формат неверен
@@ -49,6 +62,8 @@ public class DateTimeParser {
     }
 
     /**
+     * Разбирает время.
+     *
      * @param text ввод пользователя
      * @return время
      * @throws DateTimeParseException если формат неверен
@@ -58,6 +73,8 @@ public class DateTimeParser {
     }
 
     /**
+     * Форматирует дату.
+     *
      * @param date дата
      * @return дата в формате ДД.ММ.ГГГГ
      */

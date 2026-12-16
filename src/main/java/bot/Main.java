@@ -10,6 +10,8 @@ import org.telegram.telegrambots.updatesreceivers.DefaultBotSession;
 public class Main {
 
     /**
+     * Запускает Telegram-бота.
+     *
      * @param args аргументы командной строки
      * @throws Exception если не удалось запустить бота
      */

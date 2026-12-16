@@ -1,5 +1,6 @@
 package bot.logic.state;
 
+import bot.storage.TaskStorage;
 import bot.logic.Messages;
 import bot.model.State;
 import bot.model.Task;
@@ -18,20 +19,42 @@ import java.util.Optional;
  */
 public class MarkDoneWaitNumbersHandler implements StateHandler {
 
+    /**
+     * Ответы с кнопками.
+     */
     private final Button buttons;
+    /**
+     * Хранилище задач.
+     */
+    private final TaskStorage storage;
 
     /**
+     * Создает объект класса.
+     *
      * @param buttons кнопки
+     * @param storage хранилище задач
      */
-    public MarkDoneWaitNumbersHandler(Button buttons) {
+    public MarkDoneWaitNumbersHandler(Button buttons,
+            TaskStorage storage) {
+        this.storage = storage;
         this.buttons = buttons;
     }
 
+    /**
+     * Возвращает обрабатываемое состояние.
+     * @return состояние диалога
+     */
     @Override
     public State state() {
         return State.MARK_DONE_WAIT_NUMBERS;
     }
 
+    /**
+     * Обрабатывает ввод пользователя.
+     * @param session сессия пользователя
+     * @param text    ввод пользователя
+     * @return ответы бота
+     */
     @Override
     public List<BotResponse> handle(UserSession session, String text) {
         Optional<LocalDate> selectedDate = session.getSelectedDate();
@@ -39,8 +62,8 @@ public class MarkDoneWaitNumbersHandler implements StateHandler {
             session.reset();
             return List.of(new BotResponse(Messages.UNKNOWN));
         }
-        List<Task> displayTasks = session.getStorage()
-                .getTasksByDate(selectedDate.get()).stream()
+        List<Task> displayTasks = storage.getTasksByDate(
+                session.getChatId(), selectedDate.get()).stream()
                 .filter(task -> !task.isDone())
                 .toList();
 
@@ -63,8 +86,8 @@ public class MarkDoneWaitNumbersHandler implements StateHandler {
 
         try {
             for (int number : numbers) {
-                session.getStorage().markTaskDone(
-                        displayTasks.get(number - 1).getId());
+                storage.markTaskDone(
+                        session.getChatId(), displayTasks.get(number - 1).getId());
             }
         } catch (TaskNotFoundException e) {
             session.reset();

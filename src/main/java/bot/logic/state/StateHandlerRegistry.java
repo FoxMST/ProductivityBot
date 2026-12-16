@@ -14,10 +14,18 @@ import java.util.Map;
  */
 public class StateHandlerRegistry {
 
+    /**
+     * Обработчики по состояниям.
+     */
     private final Map<State, StateHandler> handlers = new EnumMap<>(State.class);
+    /**
+     * Ответы с кнопками.
+     */
     private final Button buttons;
 
     /**
+     * Создает объект класса.
+     *
      * @param buttons кнопки для fallback-ответа
      */
     public StateHandlerRegistry(Button buttons) {
@@ -25,6 +33,8 @@ public class StateHandlerRegistry {
     }
 
     /**
+     * Регистрирует обработчик.
+     *
      * @param handler обработчик
      */
     public void register(StateHandler handler) {
@@ -32,6 +42,8 @@ public class StateHandlerRegistry {
     }
 
     /**
+     * Обрабатывает ввод пользователя.
+     *
      * @param state   состояние
      * @param session сессия
      * @param text    ввод

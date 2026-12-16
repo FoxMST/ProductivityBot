@@ -1,5 +1,6 @@
 package bot.logic.state;
 
+import bot.storage.TaskStorage;
 import bot.logic.DateTimeParser;
 import bot.logic.Messages;
 import bot.logic.ParsedDateTime;
@@ -20,28 +21,53 @@ import java.util.List;
  */
 public class EditTaskWaitNewDeadlineHandler implements StateHandler {
 
+    /**
+     * Ответы с кнопками.
+     */
     private final Button buttons;
+    /**
+     * Разбор и форматирование даты и времени.
+     */
     private final DateTimeParser parser;
+    /**
+     * Хранилище задач.
+     */
+    private final TaskStorage storage;
 
     /**
+     * Создает объект класса.
+     *
      * @param buttons кнопки
      * @param parser  парсер
+     * @param storage хранилище задач
      */
-    public EditTaskWaitNewDeadlineHandler(Button buttons, DateTimeParser parser) {
+    public EditTaskWaitNewDeadlineHandler(Button buttons, DateTimeParser parser,
+            TaskStorage storage) {
+        this.storage = storage;
         this.buttons = buttons;
         this.parser = parser;
     }
 
+    /**
+     * Возвращает обрабатываемое состояние.
+     * @return состояние диалога
+     */
     @Override
     public State state() {
         return State.EDIT_TASK_WAIT_NEW_DEADLINE;
     }
 
+    /**
+     * Обрабатывает ввод пользователя.
+     * @param session сессия пользователя
+     * @param text    ввод пользователя
+     * @return ответы бота
+     */
     @Override
     public List<BotResponse> handle(UserSession session, String text) {
         try {
-            Task task = session.getStorage()
-                    .getTaskById(session.getPendingTaskId())
+            Task task = storage.getTaskById(
+                    session.getChatId(), session.getPendingTaskId())
                     .orElseThrow(() -> new TaskNotFoundException(
                             session.getPendingTaskId()));
             ParsedDateTime parsed = parser.parse(text);
@@ -54,8 +80,8 @@ public class EditTaskWaitNewDeadlineHandler implements StateHandler {
             LocalTime time = parsed.time() != null
                     ? parsed.time()
                     : task.getDeadlineTime();
-            session.getStorage().updateTaskDeadline(
-                    session.getPendingTaskId(), date, time);
+            storage.updateTaskDeadline(
+                    session.getChatId(), session.getPendingTaskId(), date, time);
             session.reset();
             return List.of(new BotResponse(Messages.TASK_UPDATED));
         } catch (TaskNotFoundException e) {

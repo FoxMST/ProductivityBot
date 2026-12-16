@@ -13,10 +13,18 @@ import java.util.List;
  */
 public class MarkAsDoneCommand implements Command {
 
+    /**
+     * Часы для текущей даты.
+     */
     private final Clock clock;
+    /**
+     * Переходы между шагами.
+     */
     private final CommandRegistry.CommandRouter router;
 
     /**
+     * Создает объект класса.
+     *
      * @param clock  часы для текущей даты
      * @param router маршрутизатор шагов
      */
@@ -26,11 +34,20 @@ public class MarkAsDoneCommand implements Command {
         this.router = router;
     }
 
+    /**
+     * Возвращает имя команды.
+     * @return имя команды
+     */
     @Override
     public String name() {
         return "/mark_as_done";
     }
 
+    /**
+     * Выполняет команду.
+     * @param session сессия пользователя
+     * @return ответы бота
+     */
     @Override
     public List<BotResponse> execute(UserSession session) {
         return router.showDay(session, LocalDate.now(clock), Flow.MARK_DONE);

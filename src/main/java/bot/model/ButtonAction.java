@@ -18,11 +18,18 @@ public enum ButtonAction {
 
     private final String label;
 
+    /**
+     * Создает действие кнопки.
+     *
+     * @param label надпись
+     */
     ButtonAction(String label) {
         this.label = label;
     }
 
     /**
+     * Возвращает надпись на кнопке.
+     *
      * @return надпись на кнопке
      */
     public String label() {
@@ -30,6 +37,8 @@ public enum ButtonAction {
     }
 
     /**
+     * Возвращает идентификатор кнопки.
+     *
      * @return технический идентификатор
      */
     public String id() {

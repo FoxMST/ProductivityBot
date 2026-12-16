@@ -1,60 +1,66 @@
 package bot.model;
 
-import bot.storage.TaskStorage;
-
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Optional;
 
 /**
- * Сессия одного пользователя: состояние диалога, собственное хранилище
- * задач и временные данные. Хранилище привязано к сессии, поэтому
- * пользователи не видят задачи друг друга.
+ * Сессия одного пользователя: состояние диалога и временные данные.
+ * Задачи здесь не хранятся.
  */
 public class UserSession {
 
-    private final TaskStorage storage;
+    /**
+     * ID чата пользователя.
+     */
+    private final long chatId;
 
+    /**
+     * Текущее состояние диалога.
+     */
     private State state;
+    /**
+     * Выбранная дата.
+     */
     private LocalDate selectedDate;
+    /**
+     * ID задачи, с которой выполняется действие.
+     */
     private int pendingTaskId;
+    /**
+     * Текст черновика задачи.
+     */
     private String pendingText;
+    /**
+     * Время начала из черновика.
+     */
     private LocalTime pendingTime;
+    /**
+     * Дата дедлайна из черновика.
+     */
     private LocalDate pendingDeadlineDate;
+    /**
+     * Время дедлайна из черновика.
+     */
     private LocalTime pendingDeadlineTime;
 
     /**
-     * @param storage хранилище задач этого пользователя
+     * Создает сессию в состоянии ожидания команды.
+     *
+     * @param chatId ID чата пользователя
      */
-    public UserSession(TaskStorage storage) {
-        this.storage = storage;
+    public UserSession(long chatId) {
+        this.chatId = chatId;
         this.state = State.IDLE;
     }
 
     /**
-     * @return хранилище задач этого пользователя
-     */
-    public TaskStorage getStorage() {
-        return storage;
-    }
-
-    /**
-     * Создаёт задачу из черновика и сбрасывает сессию.
+     * Возвращает чат, которому принадлежит сессия.
      *
-     * @throws IllegalStateException если не заполнены текст или дата
+     * @return ID чата
      */
-    public void commitPendingTask() {
-        if (pendingText == null || selectedDate == null) {
-            throw new IllegalStateException(
-                    "Нельзя создать задачу без текста и даты");
-        }
-        storage.addTask(
-                pendingText,
-                selectedDate,
-                pendingTime,
-                pendingDeadlineDate,
-                pendingDeadlineTime);
-        reset();
+    public long getChatId() {
+        return chatId;
     }
 
     /**
@@ -71,6 +77,8 @@ public class UserSession {
     }
 
     /**
+     * Возвращает состояние диалога.
+     *
      * @return текущее состояние диалога
      */
     public State getState() {
@@ -78,6 +86,8 @@ public class UserSession {
     }
 
     /**
+     * Меняет состояние диалога.
+     *
      * @param state новое состояние
      */
     public void setState(State state) {
@@ -85,6 +95,8 @@ public class UserSession {
     }
 
     /**
+     * Возвращает выбранную дату.
+     *
      * @return выбранная дата, если есть
      */
     public Optional<LocalDate> getSelectedDate() {
@@ -92,6 +104,8 @@ public class UserSession {
     }
 
     /**
+     * Запоминает выбранную дату.
+     *
      * @param selectedDate выбранная дата (может быть null)
      */
     public void setSelectedDate(LocalDate selectedDate) {
@@ -99,6 +113,8 @@ public class UserSession {
     }
 
     /**
+     * Возвращает ID выбранной задачи.
+     *
      * @return ID задачи
      */
     public int getPendingTaskId() {
@@ -106,6 +122,8 @@ public class UserSession {
     }
 
     /**
+     * Запоминает ID выбранной задачи.
+     *
      * @param pendingTaskId ID задачи
      */
     public void setPendingTaskId(int pendingTaskId) {
@@ -113,6 +131,8 @@ public class UserSession {
     }
 
     /**
+     * Возвращает текст черновика.
+     *
      * @return текст черновика, если есть
      */
     public Optional<String> getPendingText() {
@@ -120,6 +140,8 @@ public class UserSession {
     }
 
     /**
+     * Запоминает текст черновика.
+     *
      * @param pendingText текст черновика
      */
     public void setPendingText(String pendingText) {
@@ -127,6 +149,8 @@ public class UserSession {
     }
 
     /**
+     * Возвращает время начала черновика.
+     *
      * @return время начала черновика, если есть
      */
     public Optional<LocalTime> getPendingTime() {
@@ -134,6 +158,8 @@ public class UserSession {
     }
 
     /**
+     * Запоминает время начала черновика.
+     *
      * @param pendingTime время начала черновика
      */
     public void setPendingTime(LocalTime pendingTime) {
@@ -141,6 +167,8 @@ public class UserSession {
     }
 
     /**
+     * Возвращает дату дедлайна черновика.
+     *
      * @return дата дедлайна черновика, если есть
      */
     public Optional<LocalDate> getPendingDeadlineDate() {
@@ -148,6 +176,8 @@ public class UserSession {
     }
 
     /**
+     * Запоминает дату дедлайна черновика.
+     *
      * @param pendingDeadlineDate дата дедлайна черновика
      */
     public void setPendingDeadlineDate(LocalDate pendingDeadlineDate) {
@@ -155,6 +185,8 @@ public class UserSession {
     }
 
     /**
+     * Возвращает время дедлайна черновика.
+     *
      * @return время дедлайна черновика, если есть
      */
     public Optional<LocalTime> getPendingDeadlineTime() {
@@ -162,6 +194,8 @@ public class UserSession {
     }
 
     /**
+     * Запоминает время дедлайна черновика.
+     *
      * @param pendingDeadlineTime время дедлайна черновика
      */
     public void setPendingDeadlineTime(LocalTime pendingDeadlineTime) {

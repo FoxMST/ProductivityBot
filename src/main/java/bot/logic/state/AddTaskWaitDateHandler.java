@@ -15,10 +15,18 @@ import java.util.List;
  */
 public class AddTaskWaitDateHandler implements StateHandler {
 
+    /**
+     * Ответы с кнопками.
+     */
     private final Button buttons;
+    /**
+     * Разбор и форматирование даты и времени.
+     */
     private final DateTimeParser parser;
 
     /**
+     * Создает объект класса.
+     *
      * @param buttons кнопки
      * @param parser  парсер дат
      */
@@ -27,11 +35,21 @@ public class AddTaskWaitDateHandler implements StateHandler {
         this.parser = parser;
     }
 
+    /**
+     * Возвращает обрабатываемое состояние.
+     * @return состояние диалога
+     */
     @Override
     public State state() {
         return State.ADD_TASK_WAIT_DATE;
     }
 
+    /**
+     * Обрабатывает ввод пользователя.
+     * @param session сессия пользователя
+     * @param text    ввод пользователя
+     * @return ответы бота
+     */
     @Override
     public List<BotResponse> handle(UserSession session, String text) {
         try {

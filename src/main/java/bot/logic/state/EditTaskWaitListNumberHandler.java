@@ -1,5 +1,6 @@
 package bot.logic.state;
 
+import bot.storage.TaskStorage;
 import bot.logic.Messages;
 import bot.model.State;
 import bot.model.Task;
@@ -16,25 +17,50 @@ import java.util.Optional;
  */
 public class EditTaskWaitListNumberHandler implements StateHandler {
 
+    /**
+     * Ответы с кнопками.
+     */
     private final Button buttons;
+    /**
+     * Действие с выбранной задачей.
+     */
     private final EditTaskWaitIdOrDateHandler.TaskChoser taskChoser;
+    /**
+     * Хранилище задач.
+     */
+    private final TaskStorage storage;
 
     /**
+     * Создает объект класса.
+     *
      * @param buttons    кнопки
      * @param taskChoser колбэк выбора задачи
+     * @param storage хранилище задач
      */
     public EditTaskWaitListNumberHandler(
             Button buttons,
-            EditTaskWaitIdOrDateHandler.TaskChoser taskChoser) {
+            EditTaskWaitIdOrDateHandler.TaskChoser taskChoser,
+            TaskStorage storage) {
+        this.storage = storage;
         this.buttons = buttons;
         this.taskChoser = taskChoser;
     }
 
+    /**
+     * Возвращает обрабатываемое состояние.
+     * @return состояние диалога
+     */
     @Override
     public State state() {
         return State.EDIT_TASK_WAIT_LIST_NUMBER;
     }
 
+    /**
+     * Обрабатывает ввод пользователя.
+     * @param session сессия пользователя
+     * @param text    ввод пользователя
+     * @return ответы бота
+     */
     @Override
     public List<BotResponse> handle(UserSession session, String text) {
         Optional<LocalDate> selectedDate = session.getSelectedDate();
@@ -42,8 +68,8 @@ public class EditTaskWaitListNumberHandler implements StateHandler {
             session.reset();
             return List.of(new BotResponse(Messages.UNKNOWN));
         }
-        List<Task> tasks = session.getStorage()
-                .getTasksByDate(selectedDate.get());
+        List<Task> tasks = storage.getTasksByDate(
+                session.getChatId(), selectedDate.get());
         int number;
         try {
             number = Integer.parseInt(text.trim());

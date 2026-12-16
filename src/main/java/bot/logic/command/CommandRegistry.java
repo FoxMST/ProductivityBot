@@ -18,11 +18,22 @@ import java.util.Optional;
  */
 public class CommandRegistry {
 
+    /**
+     * Реестр команд.
+     */
     private final Map<String, Command> commands = new LinkedHashMap<>();
+    /**
+     * Ответы с кнопками.
+     */
     private final Button buttons;
+    /**
+     * Переходы между шагами.
+     */
     private final CommandRouter router;
 
     /**
+     * Создает объект класса.
+     *
      * @param clock   часы для команд, зависящих от текущей даты
      * @param buttons кнопки
      * @param router  колбэк для переходов сценария
@@ -39,11 +50,17 @@ public class CommandRegistry {
         register(new MarkAsDoneCommand(clock, router));
     }
 
+    /**
+     * Добавляет команду в реестр.
+     * @param command команда
+     */
     private void register(Command command) {
         commands.put(command.name(), command);
     }
 
     /**
+     * Выполняет команду.
+     *
      * @param command имя команды
      * @param session сессия
      * @return ответы бота, если команда известна
@@ -79,6 +96,8 @@ public class CommandRegistry {
     public interface CommandRouter {
 
         /**
+         * Задает вопрос и меняет состояние.
+         *
          * @param session сессия
          * @param next    новое состояние
          * @param message сообщение
@@ -88,6 +107,8 @@ public class CommandRegistry {
                               BotResponse message);
 
         /**
+         * Показывает задачи за день.
+         *
          * @param session сессия
          * @param date    дата
          * @param flow    контекст

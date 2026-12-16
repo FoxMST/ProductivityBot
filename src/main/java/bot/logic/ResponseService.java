@@ -22,18 +22,49 @@ import java.util.stream.IntStream;
  */
 public class ResponseService implements CommandRegistry.CommandRouter {
 
+    /**
+     * Часы для текущей даты.
+     */
     private final Clock clock;
+    /**
+     * Разбор и форматирование даты и времени.
+     */
     private final DateTimeParser parser;
+    /**
+     * Ответы с кнопками.
+     */
     private final Button buttons;
+    /**
+     * Сессии пользователей по ID чата.
+     */
     private final Map<Long, UserSession> sessions;
+    /**
+     * Хранилище задач.
+     */
+    private final TaskStorage storage;
+    /**
+     * Сохранение черновиков.
+     */
+    private final DraftSaver saver;
+    /**
+     * Реестр команд.
+     */
     private final CommandRegistry commands;
+    /**
+     * Реестр обработчиков состояний.
+     */
     private final StateHandlerRegistry states;
 
+    /**
+     * Создает сервис с системными часами.
+     */
     public ResponseService() {
         this(Clock.systemDefaultZone());
     }
 
     /**
+     * Создает сервис с системными часами.
+     *
      * @param clock часы
      */
     public ResponseService(Clock clock) {
@@ -41,17 +72,22 @@ public class ResponseService implements CommandRegistry.CommandRouter {
         this.parser = new DateTimeParser();
         this.buttons = new Button();
         this.sessions = new HashMap<>();
+        this.storage = new TaskStorage();
+        this.saver = new DraftSaver(storage);
         this.commands = new CommandRegistry(clock, buttons, this);
         this.states = new StateHandlerRegistry(buttons);
         registerStates();
     }
 
+    /**
+     * Регистрирует обработчики всех состояний.
+     */
     private void registerStates() {
         states.register(new IdleStateHandler());
         states.register(new AddTaskWaitTextHandler(buttons));
         states.register(new AddTaskWaitDateHandler(buttons, parser));
         states.register(new AddTaskWaitTimeHandler(buttons, parser));
-        states.register(new AddTaskWaitDeadlineHandler(buttons, parser));
+        states.register(new AddTaskWaitDeadlineHandler(buttons, parser, saver));
 
         ShowTaskListWaitCustomDateHandler.DayShower shower = this::showDay;
         states.register(new ShowTaskListWaitCustomDateHandler(
@@ -64,24 +100,28 @@ public class ResponseService implements CommandRegistry.CommandRouter {
         DeleteTaskWaitIdOrDateHandler.TaskChoser deleteChoser =
                 this::chooseForDelete;
         states.register(new DeleteTaskWaitIdOrDateHandler(
-                buttons, deleteChoser));
+                buttons, deleteChoser, storage));
         states.register(new DeleteTaskWaitListNumberHandler(
-                buttons, deleteChoser));
+                buttons, deleteChoser, storage));
 
         EditTaskWaitIdOrDateHandler.TaskChoser editChoser =
                 this::chooseForEdit;
         states.register(new EditTaskWaitIdOrDateHandler(
-                buttons, editChoser));
+                buttons, editChoser, storage));
         states.register(new EditTaskWaitListNumberHandler(
-                buttons, editChoser));
+                buttons, editChoser, storage));
 
-        states.register(new EditTaskWaitNewTextHandler());
-        states.register(new EditTaskWaitNewDateTimeHandler(buttons, parser));
-        states.register(new EditTaskWaitNewDeadlineHandler(buttons, parser));
-        states.register(new MarkDoneWaitNumbersHandler(buttons));
+        states.register(new EditTaskWaitNewTextHandler(storage));
+        states.register(new EditTaskWaitNewDateTimeHandler(
+                buttons, parser, storage));
+        states.register(new EditTaskWaitNewDeadlineHandler(
+                buttons, parser, storage));
+        states.register(new MarkDoneWaitNumbersHandler(buttons, storage));
     }
 
     /**
+     * Обрабатывает текстовое сообщение.
+     *
      * @param chatId ID чата
      * @param text   текст сообщения
      * @return ответы бота
@@ -100,6 +140,8 @@ public class ResponseService implements CommandRegistry.CommandRouter {
     }
 
     /**
+     * Обрабатывает нажатие кнопки.
+     *
      * @param chatId   ID чата
      * @param actionId идентификатор кнопки
      * @return ответы бота
@@ -113,6 +155,12 @@ public class ResponseService implements CommandRegistry.CommandRouter {
         return handleAction(session, maybeAction.get());
     }
 
+    /**
+     * Выбирает действие кнопки по состоянию.
+     * @param session сессия
+     * @param action  кнопка
+     * @return ответы бота
+     */
     private List<BotResponse> handleAction(UserSession session,
                                            ButtonAction action) {
         State state = session.getState();
@@ -134,6 +182,12 @@ public class ResponseService implements CommandRegistry.CommandRouter {
         };
     }
 
+    /**
+     * Ответ на вопрос о времени начала.
+     * @param session сессия
+     * @param action  кнопка
+     * @return ответы бота
+     */
     private List<BotResponse> handleAskTime(UserSession session,
                                             ButtonAction action) {
         if (action == ButtonAction.YES) {
@@ -148,6 +202,12 @@ public class ResponseService implements CommandRegistry.CommandRouter {
         return List.of(new BotResponse(Messages.STALE));
     }
 
+    /**
+     * Ответ на вопрос о дедлайне.
+     * @param session сессия
+     * @param action  кнопка
+     * @return ответы бота
+     */
     private List<BotResponse> handleAskDeadline(UserSession session,
                                                 ButtonAction action) {
         if (action == ButtonAction.YES) {
@@ -156,12 +216,18 @@ public class ResponseService implements CommandRegistry.CommandRouter {
                             + "или только ДД.ММ.ГГГГ, или только ЧЧ:ММ"));
         }
         if (action == ButtonAction.NO) {
-            session.commitPendingTask();
+            saver.save(session);
             return List.of(new BotResponse(Messages.TASK_ADDED));
         }
         return List.of(new BotResponse(Messages.STALE));
     }
 
+    /**
+     * Выбор изменяемого поля.
+     * @param session сессия
+     * @param action  кнопка
+     * @return ответы бота
+     */
     private List<BotResponse> handleEditField(UserSession session,
                                               ButtonAction action) {
         return switch (action) {
@@ -177,6 +243,12 @@ public class ResponseService implements CommandRegistry.CommandRouter {
         };
     }
 
+    /**
+     * Начинает пометку выполненных.
+     * @param session сессия
+     * @param action  кнопка
+     * @return ответы бота
+     */
     private List<BotResponse> handleMarkDoneButton(UserSession session,
                                                    ButtonAction action) {
         if (action != ButtonAction.MARK_DONE) {
@@ -188,13 +260,20 @@ public class ResponseService implements CommandRegistry.CommandRouter {
                         + "Если задач несколько, введите номера через пробел."));
     }
 
+    /**
+     * Удаляет задачу после подтверждения.
+     * @param session сессия
+     * @param action  кнопка
+     * @return ответы бота
+     */
     private List<BotResponse> handleDeleteConfirm(UserSession session,
                                                   ButtonAction action) {
         if (action != ButtonAction.DELETE_CONFIRM) {
             return List.of(new BotResponse(Messages.STALE));
         }
         try {
-            session.getStorage().deleteTask(session.getPendingTaskId());
+            storage.deleteTask(session.getChatId(),
+                    session.getPendingTaskId());
             session.reset();
             return List.of(new BotResponse(Messages.TASK_DELETED));
         } catch (TaskNotFoundException e) {
@@ -203,6 +282,12 @@ public class ResponseService implements CommandRegistry.CommandRouter {
         }
     }
 
+    /**
+     * Обрабатывает выбор дня.
+     * @param session сессия
+     * @param action  кнопка
+     * @return ответы бота
+     */
     private List<BotResponse> handleDayChoice(UserSession session,
                                               ButtonAction action) {
         Flow flow = flowOf(session.getState()).orElse(Flow.SHOW);
@@ -216,6 +301,11 @@ public class ResponseService implements CommandRegistry.CommandRouter {
         };
     }
 
+    /**
+     * Определяет состояние ввода даты.
+     * @param flow сценарий
+     * @return состояние
+     */
     private State customDateState(Flow flow) {
         return switch (flow) {
             case SHOW -> State.SHOW_TASKLIST_WAIT_CUSTOM_DATE;
@@ -224,6 +314,12 @@ public class ResponseService implements CommandRegistry.CommandRouter {
         };
     }
 
+    /**
+     * Просит подтвердить удаление задачи.
+     * @param session сессия
+     * @param task    задача
+     * @return ответы бота
+     */
     private List<BotResponse> chooseForDelete(UserSession session, Task task) {
         session.setPendingTaskId(task.getId());
         return ask(session, State.DELETE_TASK_CONFIRM,
@@ -231,12 +327,25 @@ public class ResponseService implements CommandRegistry.CommandRouter {
                         "Удалить задачу «" + task.getText() + "» ?"));
     }
 
+    /**
+     * Спрашивает, что изменить в задаче.
+     * @param session сессия
+     * @param task    задача
+     * @return ответы бота
+     */
     private List<BotResponse> chooseForEdit(UserSession session, Task task) {
         session.setPendingTaskId(task.getId());
         return ask(session, State.EDIT_TASK_WAIT_FIELD,
                 buttons.editField("Что изменить?"));
     }
 
+    /**
+     * Переводит диалог в новое состояние и задает вопрос.
+     * @param session сессия
+     * @param next    новое состояние
+     * @param message сообщение
+     * @return ответы бота
+     */
     @Override
     public List<BotResponse> ask(UserSession session, State next,
                                  BotResponse message) {
@@ -244,10 +353,18 @@ public class ResponseService implements CommandRegistry.CommandRouter {
         return List.of(message);
     }
 
+    /**
+     * Показывает задачи за день.
+     * @param session сессия
+     * @param date    дата
+     * @param flow    сценарий
+     * @return ответы бота
+     */
     @Override
     public List<BotResponse> showDay(UserSession session, LocalDate date,
                                      Flow flow) {
-        List<Task> tasks = session.getStorage().getTasksByDate(date);
+        List<Task> tasks = storage.getTasksByDate(
+                session.getChatId(), date);
         String day = parser.format(date);
 
         if (tasks.isEmpty()) {
@@ -292,6 +409,12 @@ public class ResponseService implements CommandRegistry.CommandRouter {
                         + (delete ? "удалить." : "изменить.")));
     }
 
+    /**
+     * Формирует строку задачи для списка.
+     * @param task   задача
+     * @param number номер в списке
+     * @return строка списка
+     */
     private String formatTask(Task task, int number) {
         String startTime = task.getStartTime() != null
                 ? " " + task.getStartTime()
@@ -309,6 +432,11 @@ public class ResponseService implements CommandRegistry.CommandRouter {
                 parser.format(task.getDate()), startTime, deadline, status);
     }
 
+    /**
+     * Определяет сценарий по состоянию.
+     * @param state состояние
+     * @return сценарий, если есть
+     */
     private Optional<Flow> flowOf(State state) {
         String name = state.name();
         if (name.startsWith("SHOW")) {
@@ -326,8 +454,13 @@ public class ResponseService implements CommandRegistry.CommandRouter {
         return Optional.empty();
     }
 
+    /**
+     * Находит или создает сессию чата.
+     * @param chatId ID чата
+     * @return сессия
+     */
     private UserSession session(long chatId) {
         return sessions.computeIfAbsent(chatId,
-                id -> new UserSession(new TaskStorage()));
+                UserSession::new);
     }
 }

@@ -12,11 +12,15 @@ import java.util.List;
 public interface StateHandler {
 
     /**
+     * Возвращает состояние обработчика.
+     *
      * @return состояние, которое обрабатывает этот handler
      */
     State state();
 
     /**
+     * Обрабатывает ввод пользователя.
+     *
      * @param session сессия
      * @param text    ввод пользователя
      * @return ответы бота

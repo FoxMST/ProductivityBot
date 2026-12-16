@@ -1,5 +1,6 @@
 package bot.logic.state;
 
+import bot.storage.TaskStorage;
 import bot.model.State;
 import bot.model.Task;
 import bot.model.UserSession;
@@ -14,23 +15,48 @@ import java.util.Optional;
  */
 public class EditTaskWaitIdOrDateHandler implements StateHandler {
 
+    /**
+     * Ответы с кнопками.
+     */
     private final Button buttons;
+    /**
+     * Действие с выбранной задачей.
+     */
     private final TaskChoser taskChoser;
+    /**
+     * Хранилище задач.
+     */
+    private final TaskStorage storage;
 
     /**
+     * Создает объект класса.
+     *
      * @param buttons    кнопки
      * @param taskChoser колбэк выбора задачи
+     * @param storage хранилище задач
      */
-    public EditTaskWaitIdOrDateHandler(Button buttons, TaskChoser taskChoser) {
+    public EditTaskWaitIdOrDateHandler(Button buttons, TaskChoser taskChoser,
+            TaskStorage storage) {
+        this.storage = storage;
         this.buttons = buttons;
         this.taskChoser = taskChoser;
     }
 
+    /**
+     * Возвращает обрабатываемое состояние.
+     * @return состояние диалога
+     */
     @Override
     public State state() {
         return State.EDIT_TASK_WAIT_ID_OR_DATE;
     }
 
+    /**
+     * Обрабатывает ввод пользователя.
+     * @param session сессия пользователя
+     * @param text    ввод пользователя
+     * @return ответы бота
+     */
     @Override
     public List<BotResponse> handle(UserSession session, String text) {
         int id;
@@ -40,7 +66,7 @@ public class EditTaskWaitIdOrDateHandler implements StateHandler {
             return List.of(buttons.dayChoice(
                     "❌ Введите ID задачи (число) или выберите день кнопкой."));
         }
-        Optional<Task> task = session.getStorage().getTaskById(id);
+        Optional<Task> task = storage.getTaskById(session.getChatId(), id);
         if (task.isEmpty()) {
             return List.of(buttons.dayChoice("❌ Задача с ID " + id
                     + " не найдена. Введите другой ID или выберите день:"));
@@ -54,6 +80,8 @@ public class EditTaskWaitIdOrDateHandler implements StateHandler {
     public interface TaskChoser {
 
         /**
+         * Выбирает задачу для редактирования.
+         *
          * @param session сессия
          * @param task    задача
          * @return ответы бота

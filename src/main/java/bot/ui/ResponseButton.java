@@ -5,10 +5,18 @@ package bot.ui;
  */
 public final class ResponseButton {
 
+    /**
+     * Текст.
+     */
     private final String text;
+    /**
+     * Идентификатор действия кнопки.
+     */
     private final String actionId;
 
     /**
+     * Создает объект класса.
+     *
      * @param text     надпись на кнопке
      * @param actionId идентификатор действия
      */
@@ -18,6 +26,8 @@ public final class ResponseButton {
     }
 
     /**
+     * Возвращает текст.
+     *
      * @return надпись на кнопке
      */
     public String getText() {
@@ -25,6 +35,8 @@ public final class ResponseButton {
     }
 
     /**
+     * Возвращает идентификатор действия.
+     *
      * @return идентификатор действия
      */
     public String getActionId() {

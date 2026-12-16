@@ -4,34 +4,53 @@ import bot.model.Task;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /**
- * Хранилище задач в оперативной памяти.
- * Экземпляр принадлежит одному пользователю.
+ * Хранилище задач всех пользователей в оперативной памяти.
+ * Задачи лежат в одной многоуровневой структуре: чат, дата, номер задачи.
  */
 public class TaskStorage {
 
-    private final Map<Integer, Task> tasksById;
-    private final Map<LocalDate, List<Task>> tasksByDate;
-    private int nextId;
+    /**
+     * Задачи: ID чата → дата → ID задачи → задача.
+     * Внутри дня задачи идут в порядке добавления.
+     */
+    private final Map<Long, Map<LocalDate, Map<Integer, Task>>> tasks =
+            new HashMap<>();
 
+    /**
+     * Последний выданный ID задачи в каждом чате.
+     */
+    private final Map<Long, Integer> lastIds = new HashMap<>();
+
+    /**
+     * Создает пустое хранилище.
+     */
     public TaskStorage() {
-        this.tasksById = new HashMap<>();
-        this.tasksByDate = new HashMap<>();
-        this.nextId = 1;
     }
 
     /**
-     * @param text текст задачи
-     * @param date дата задачи
+     * Добавляет задачу без времени и дедлайна.
+     *
+     * @param chatId ID чата
+     * @param text   текст задачи
+     * @param date   дата задачи
      * @return идентификатор добавленной задачи
      */
-    public int addTask(String text, LocalDate date) {
-        return addTask(text, date, null, null, null);
+    public int addTask(long chatId, String text, LocalDate date) {
+        return addTask(chatId, text, date, null, null, null);
     }
 
     /**
+     * Добавляет задачу со всеми параметрами.
+     *
+     * @param chatId       ID чата
      * @param text         текст задачи
      * @param date         дата задачи
      * @param startTime    время начала (может быть null)
@@ -39,86 +58,87 @@ public class TaskStorage {
      * @param deadlineTime время дедлайна (может быть null)
      * @return идентификатор добавленной задачи
      */
-    public int addTask(String text, LocalDate date, LocalTime startTime,
-                       LocalDate deadlineDate, LocalTime deadlineTime) {
-        int id = nextId++;
+    public int addTask(long chatId, String text, LocalDate date,
+                       LocalTime startTime, LocalDate deadlineDate,
+                       LocalTime deadlineTime) {
+        int id = lastIds.merge(chatId, 1, Integer::sum);
         Task task = new Task(id, text, date);
         task.setStartTime(startTime);
         task.setDeadlineDate(deadlineDate);
         task.setDeadlineTime(deadlineTime);
-
-        tasksById.put(id, task);
-        tasksByDate.computeIfAbsent(date, key -> new ArrayList<>()).add(task);
+        put(chatId, task);
         return id;
     }
 
     /**
-     * @param date дата
+     * Возвращает задачи чата на указанную дату.
+     *
+     * @param chatId ID чата
+     * @param date   дата
      * @return копия списка задач; пустой список, если задач нет
      */
-    public List<Task> getTasksByDate(LocalDate date) {
-        List<Task> tasks = tasksByDate.get(date);
-        if (tasks == null) {
-            return new ArrayList<>();
-        }
-        return new ArrayList<>(tasks);
+    public List<Task> getTasksByDate(long chatId, LocalDate date) {
+        return new ArrayList<>(tasks
+                .getOrDefault(chatId, Map.of())
+                .getOrDefault(date, Map.of())
+                .values());
     }
 
     /**
-     * @param id идентификатор @return задача, если найдена
+     * Ищет задачу чата по номеру.
+     *
+     * @param chatId ID чата
+     * @param id     идентификатор задачи
+     * @return задача, если найдена
      */
-    public Optional<Task> getTaskById(int id) {
-        return Optional.ofNullable(tasksById.get(id));
+    public Optional<Task> getTaskById(long chatId, int id) {
+        return tasks.getOrDefault(chatId, Map.of()).values().stream()
+                .filter(day -> day.containsKey(id))
+                .map(day -> day.get(id))
+                .findFirst();
     }
 
     /**
-     * @param id идентификатор
-     * @return удалённая задача
-     * @throws TaskNotFoundException если задача с таким ID не найдена
+     * Удаляет задачу.
+     *
+     * @param chatId ID чата
+     * @param id     идентификатор задачи
+     * @throws TaskNotFoundException если задача не найдена
      */
-    public Task deleteTask(int id) throws TaskNotFoundException {
-        Task task = tasksById.remove(id);
-        if (task == null) {
-            throw new TaskNotFoundException(id);
-        }
-        List<Task> tasks = tasksByDate.get(task.getDate());
-        if (tasks != null) {
-            tasks.remove(task);
-            if (tasks.isEmpty()) {
-                tasksByDate.remove(task.getDate());
-            }
-        }
-        return task;
+    public void deleteTask(long chatId, int id) throws TaskNotFoundException {
+        remove(chatId, requireTask(chatId, id));
     }
 
     /**
-     * @param id      идентификатор
+     * Меняет текст задачи.
+     *
+     * @param chatId  ID чата
+     * @param id      идентификатор задачи
      * @param newText новый текст
-     * @throws TaskNotFoundException если задача с таким ID не найдена
+     * @throws TaskNotFoundException если задача не найдена
      */
-    public void updateTaskText(int id, String newText) throws TaskNotFoundException {
-        requireTask(id).setText(newText);
+    public void updateTaskText(long chatId, int id, String newText)
+            throws TaskNotFoundException {
+        requireTask(chatId, id).setText(newText);
     }
 
     /**
-     * @param id   идентификатор
-     * @param date новая дата (может быть null)
-     * @param time новое время (может быть null)
-     * @throws TaskNotFoundException если задача с таким ID не найдена
+     * Меняет дату и время начала задачи.
+     *
+     * @param chatId ID чата
+     * @param id     идентификатор задачи
+     * @param date   новая дата (может быть null)
+     * @param time   новое время (может быть null)
+     * @throws TaskNotFoundException если задача не найдена
      */
-    public void updateTaskDateTime(int id, LocalDate date, LocalTime time)
+    public void updateTaskDateTime(long chatId, int id, LocalDate date,
+                                   LocalTime time)
             throws TaskNotFoundException {
-        Task task = requireTask(id);
+        Task task = requireTask(chatId, id);
         if (date != null && !task.getDate().equals(date)) {
-            List<Task> oldList = tasksByDate.get(task.getDate());
-            if (oldList != null) {
-                oldList.remove(task);
-                if (oldList.isEmpty()) {
-                    tasksByDate.remove(task.getDate());
-                }
-            }
+            remove(chatId, task);
             task.setDate(date);
-            tasksByDate.computeIfAbsent(date, key -> new ArrayList<>()).add(task);
+            put(chatId, task);
         }
         if (time != null) {
             task.setStartTime(time);
@@ -126,14 +146,18 @@ public class TaskStorage {
     }
 
     /**
-     * @param id   идентификатор
-     * @param date новая дата дедлайна (может быть null)
-     * @param time новое время дедлайна (может быть null)
-     * @throws TaskNotFoundException если задача с таким ID не найдена
+     * Меняет дедлайн задачи.
+     *
+     * @param chatId ID чата
+     * @param id     идентификатор задачи
+     * @param date   новая дата дедлайна (может быть null)
+     * @param time   новое время дедлайна (может быть null)
+     * @throws TaskNotFoundException если задача не найдена
      */
-    public void updateTaskDeadline(int id, LocalDate date, LocalTime time)
+    public void updateTaskDeadline(long chatId, int id, LocalDate date,
+                                   LocalTime time)
             throws TaskNotFoundException {
-        Task task = requireTask(id);
+        Task task = requireTask(chatId, id);
         if (date != null) {
             task.setDeadlineDate(date);
         }
@@ -143,18 +167,54 @@ public class TaskStorage {
     }
 
     /**
-     * @param id идентификатор
-     * @throws TaskNotFoundException если задача с таким ID не найдена
+     * Помечает задачу выполненной.
+     *
+     * @param chatId ID чата
+     * @param id     идентификатор задачи
+     * @throws TaskNotFoundException если задача не найдена
      */
-    public void markTaskDone(int id) throws TaskNotFoundException {
-        requireTask(id).setDone(true);
+    public void markTaskDone(long chatId, int id) throws TaskNotFoundException {
+        requireTask(chatId, id).setDone(true);
     }
 
-    private Task requireTask(int id) throws TaskNotFoundException {
-        Task task = tasksById.get(id);
-        if (task == null) {
-            throw new TaskNotFoundException(id);
+    /**
+     * Кладет задачу в структуру по ее дате и номеру.
+     *
+     * @param chatId ID чата
+     * @param task   задача
+     */
+    private void put(long chatId, Task task) {
+        tasks.computeIfAbsent(chatId, key -> new HashMap<>())
+                .computeIfAbsent(task.getDate(), key -> new LinkedHashMap<>())
+                .put(task.getId(), task);
+    }
+
+    /**
+     * Убирает существующую задачу из структуры вместе с опустевшим днем.
+     *
+     * @param chatId ID чата
+     * @param task   задача
+     */
+    private void remove(long chatId, Task task) {
+        Map<LocalDate, Map<Integer, Task>> days = tasks.get(chatId);
+        Map<Integer, Task> day = days.get(task.getDate());
+        day.remove(task.getId());
+        if (day.isEmpty()) {
+            days.remove(task.getDate());
         }
-        return task;
+    }
+
+    /**
+     * Находит задачу, которая обязана существовать.
+     *
+     * @param chatId ID чата
+     * @param id     идентификатор задачи
+     * @return задача
+     * @throws TaskNotFoundException если задача не найдена
+     */
+    private Task requireTask(long chatId, int id)
+            throws TaskNotFoundException {
+        return getTaskById(chatId, id)
+                .orElseThrow(() -> new TaskNotFoundException(id));
     }
 }

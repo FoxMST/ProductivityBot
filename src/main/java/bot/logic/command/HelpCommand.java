@@ -11,11 +11,26 @@ import java.util.List;
  */
 public class HelpCommand implements Command {
 
+    /**
+     * Создает команду справки.
+     */
+    public HelpCommand() {
+    }
+
+    /**
+     * Возвращает имя команды.
+     * @return имя команды
+     */
     @Override
     public String name() {
         return "/help";
     }
 
+    /**
+     * Выполняет команду.
+     * @param session сессия пользователя
+     * @return ответы бота
+     */
     @Override
     public List<BotResponse> execute(UserSession session) {
         return List.of(new BotResponse(Messages.HELP));

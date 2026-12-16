@@ -12,14 +12,26 @@ import java.util.Optional;
 public class Button {
 
     /**
-     * @param text текст сообщения @return ответ с кнопкой отмены
+     * Создает набор ответов.
+     */
+    public Button() {
+    }
+
+    /**
+     * Ответ с кнопкой отмены.
+     *
+     * @param text текст сообщения
+     * @return ответ с кнопкой отмены
      */
     public BotResponse cancel(String text) {
         return new BotResponse(text, rows(row(button(ButtonAction.CANCEL))));
     }
 
     /**
-     * @param text текст сообщения @return ответ с выбором дня
+     * Ответ с выбором дня.
+     *
+     * @param text текст сообщения
+     * @return ответ с выбором дня
      */
     public BotResponse dayChoice(String text) {
         return new BotResponse(text, rows(
@@ -28,7 +40,10 @@ public class Button {
     }
 
     /**
-     * @param text текст сообщения @return ответ с подтверждением удаления
+     * Ответ с подтверждением удаления.
+     *
+     * @param text текст сообщения
+     * @return ответ с подтверждением удаления
      */
     public BotResponse deleteConfirm(String text) {
         return new BotResponse(text, rows(
@@ -36,7 +51,10 @@ public class Button {
     }
 
     /**
-     * @param text текст сообщения @return ответ с выбором поля для редактирования
+     * Ответ с выбором поля.
+     *
+     * @param text текст сообщения
+     * @return ответ с выбором поля для редактирования
      */
     public BotResponse editField(String text) {
         return new BotResponse(text, rows(
@@ -45,7 +63,10 @@ public class Button {
     }
 
     /**
-     * @param text текст сообщения @return ответ с кнопками Да/Нет
+     * Ответ с кнопками Да и Нет.
+     *
+     * @param text текст сообщения
+     * @return ответ с кнопками Да/Нет
      */
     public BotResponse yesNo(String text) {
         return new BotResponse(text, rows(
@@ -54,13 +75,18 @@ public class Button {
     }
 
     /**
-     * @param text текст сообщения @return ответ с кнопкой пометки выполнения
+     * Ответ с кнопкой пометки выполнения.
+     *
+     * @param text текст сообщения
+     * @return ответ с кнопкой пометки выполнения
      */
     public BotResponse markDone(String text) {
         return new BotResponse(text, rows(row(button(ButtonAction.MARK_DONE))));
     }
 
     /**
+     * Определяет действие по идентификатору.
+     *
      * @param id идентификатор нажатой кнопки
      * @return действие, если идентификатор известен
      */
@@ -76,22 +102,32 @@ public class Button {
     }
 
     /**
-     * @param action действие @return кнопка для Telegram
+     * Создает кнопку.
+     *
+     * @param action действие
+     * @return кнопка для Telegram
      */
     private ResponseButton button(ButtonAction action) {
         return new ResponseButton(action.label(), action.id());
     }
 
     /**
-     * @param buttons кнопки одного ряда @return ряд кнопок
+     * Собирает ряд кнопок.
+     *
+     * @param buttons кнопки одного ряда
+     * @return ряд кнопок
      */
     private List<ResponseButton> row(ResponseButton... buttons) {
         return Arrays.asList(buttons);
     }
 
     /**
-     * @param rows ряды кнопок @return список рядов
+     * Собирает ряды кнопок.
+     *
+     * @param rows ряды кнопок
+     * @return список рядов
      */
+    @SafeVarargs
     private List<List<ResponseButton>> rows(List<ResponseButton>... rows) {
         return Arrays.asList(rows);
     }

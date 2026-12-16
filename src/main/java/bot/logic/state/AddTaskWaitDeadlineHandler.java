@@ -1,5 +1,6 @@
 package bot.logic.state;
 
+import bot.logic.DraftSaver;
 import bot.logic.DateTimeParser;
 import bot.logic.Messages;
 import bot.logic.ParsedDateTime;
@@ -18,23 +19,48 @@ import java.util.List;
  */
 public class AddTaskWaitDeadlineHandler implements StateHandler {
 
+    /**
+     * Ответы с кнопками.
+     */
     private final Button buttons;
+    /**
+     * Разбор и форматирование даты и времени.
+     */
     private final DateTimeParser parser;
+    /**
+     * Сохранение черновиков.
+     */
+    private final DraftSaver saver;
 
     /**
+     * Создает объект класса.
+     *
      * @param buttons кнопки
      * @param parser  парсер дат/времени
+     * @param saver   сохранение черновиков
      */
-    public AddTaskWaitDeadlineHandler(Button buttons, DateTimeParser parser) {
+    public AddTaskWaitDeadlineHandler(Button buttons, DateTimeParser parser,
+            DraftSaver saver) {
+        this.saver = saver;
         this.buttons = buttons;
         this.parser = parser;
     }
 
+    /**
+     * Возвращает обрабатываемое состояние.
+     * @return состояние диалога
+     */
     @Override
     public State state() {
         return State.ADD_TASK_WAIT_DEADLINE;
     }
 
+    /**
+     * Обрабатывает ввод пользователя.
+     * @param session сессия пользователя
+     * @param text    ввод пользователя
+     * @return ответы бота
+     */
     @Override
     public List<BotResponse> handle(UserSession session, String text) {
         try {
@@ -51,7 +77,7 @@ public class AddTaskWaitDeadlineHandler implements StateHandler {
             }
             session.setPendingDeadlineDate(date);
             session.setPendingDeadlineTime(time);
-            session.commitPendingTask();
+            saver.save(session);
             return List.of(new BotResponse(Messages.TASK_ADDED));
         } catch (DateTimeParseException e) {
             return List.of(buttons.cancel(
