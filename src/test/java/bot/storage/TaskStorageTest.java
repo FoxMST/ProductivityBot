@@ -27,13 +27,11 @@ class TaskStorageTest {
     /**
      * Первая тестовая дата.
      */
-    private final LocalDate day1 = LocalDate.of(2026, 12, 12);
-
+    private static final LocalDate day1 = LocalDate.of(2026, 12, 12);
     /**
      * Вторая тестовая дата.
      */
-    private final LocalDate day2 = LocalDate.of(2026, 12, 13);
-
+    private static final LocalDate day2 = LocalDate.of(2026, 12, 13);
     /**
      * Тестируемое хранилище.
      */
