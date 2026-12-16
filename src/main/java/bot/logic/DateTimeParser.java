@@ -58,6 +58,7 @@ public class DateTimeParser {
      * @throws DateTimeParseException если формат неверен
      */
     public LocalDate parseDate(String text) {
+
         return LocalDate.parse(text.trim(), dateFormat);
     }
 
@@ -69,6 +70,7 @@ public class DateTimeParser {
      * @throws DateTimeParseException если формат неверен
      */
     public LocalTime parseTime(String text) {
+
         return LocalTime.parse(text.trim(), timeFormat);
     }
 
@@ -79,6 +81,7 @@ public class DateTimeParser {
      * @return дата в формате ДД.ММ.ГГГГ
      */
     public String format(LocalDate date) {
+
         return dateFormat.format(date);
     }
 }

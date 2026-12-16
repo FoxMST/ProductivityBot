@@ -57,6 +57,7 @@ public class Task {
      * @return идентификатор задачи
      */
     public int getId() {
+
         return id;
     }
 
@@ -66,6 +67,7 @@ public class Task {
      * @return текст задачи
      */
     public String getText() {
+
         return text;
     }
 
@@ -75,6 +77,7 @@ public class Task {
      * @param text новый текст задачи
      */
     public void setText(String text) {
+
         this.text = text;
     }
 
@@ -84,6 +87,7 @@ public class Task {
      * @return дата задачи
      */
     public LocalDate getDate() {
+
         return date;
     }
 
@@ -93,6 +97,7 @@ public class Task {
      * @param date новая дата задачи
      */
     public void setDate(LocalDate date) {
+
         this.date = date;
     }
 
@@ -102,6 +107,7 @@ public class Task {
      * @return рекомендуемое время начала
      */
     public LocalTime getStartTime() {
+
         return startTime;
     }
 
@@ -111,6 +117,7 @@ public class Task {
      * @param startTime рекомендуемое время начала
      */
     public void setStartTime(LocalTime startTime) {
+
         this.startTime = startTime;
     }
 
@@ -120,6 +127,7 @@ public class Task {
      * @return дата дедлайна
      */
     public LocalDate getDeadlineDate() {
+
         return deadlineDate;
     }
 
@@ -129,6 +137,7 @@ public class Task {
      * @param deadlineDate дата дедлайна
      */
     public void setDeadlineDate(LocalDate deadlineDate) {
+
         this.deadlineDate = deadlineDate;
     }
 
@@ -138,6 +147,7 @@ public class Task {
      * @return время дедлайна
      */
     public LocalTime getDeadlineTime() {
+
         return deadlineTime;
     }
 
@@ -147,6 +157,7 @@ public class Task {
      * @param deadlineTime время дедлайна
      */
     public void setDeadlineTime(LocalTime deadlineTime) {
+
         this.deadlineTime = deadlineTime;
     }
 
@@ -156,6 +167,7 @@ public class Task {
      * @return true, если задача выполнена
      */
     public boolean isDone() {
+
         return done;
     }
 
@@ -165,6 +177,7 @@ public class Task {
      * @param done новый статус выполнения
      */
     public void setDone(boolean done) {
+
         this.done = done;
     }
 }

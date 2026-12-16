@@ -19,6 +19,7 @@ public class DraftSaver {
      * @param storage хранилище задач
      */
     public DraftSaver(TaskStorage storage) {
+
         this.storage = storage;
     }
 

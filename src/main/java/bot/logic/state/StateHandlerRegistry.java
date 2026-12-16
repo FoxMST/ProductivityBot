@@ -29,6 +29,7 @@ public class StateHandlerRegistry {
      * @param buttons кнопки для fallback-ответа
      */
     public StateHandlerRegistry(Button buttons) {
+
         this.buttons = buttons;
     }
 
@@ -38,6 +39,7 @@ public class StateHandlerRegistry {
      * @param handler обработчик
      */
     public void register(StateHandler handler) {
+
         handlers.put(handler.state(), handler);
     }
 

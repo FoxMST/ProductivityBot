@@ -23,6 +23,7 @@ public class AddTaskWaitTextHandler implements StateHandler {
      * @param buttons кнопки
      */
     public AddTaskWaitTextHandler(Button buttons) {
+
         this.buttons = buttons;
     }
 
@@ -32,6 +33,7 @@ public class AddTaskWaitTextHandler implements StateHandler {
      */
     @Override
     public State state() {
+
         return State.ADD_TASK_WAIT_TEXT;
     }
 

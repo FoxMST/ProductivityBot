@@ -52,6 +52,7 @@ public class DeleteTaskWaitListNumberHandler implements StateHandler {
      */
     @Override
     public State state() {
+
         return State.DELETE_TASK_WAIT_LIST_NUMBER;
     }
 

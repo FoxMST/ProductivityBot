@@ -1,3 +1,4 @@
+package bot.ui;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -22,6 +23,7 @@ public final class BotResponse {
      * @param text текст сообщения
      */
     public BotResponse(String text) {
+
         this(text, Collections.<List<ResponseButton>>emptyList());
     }
 
@@ -42,6 +44,7 @@ public final class BotResponse {
      * @return текст
      */
     public String getText() {
+
         return text;
     }
 
@@ -51,6 +54,7 @@ public final class BotResponse {
      * @return список рядов кнопок (может быть пустым)
      */
     public List<List<ResponseButton>> getKeyboard() {
+
         return keyboard;
     }
 }

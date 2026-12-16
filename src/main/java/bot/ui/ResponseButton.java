@@ -31,6 +31,7 @@ public final class ResponseButton {
      * @return надпись на кнопке
      */
     public String getText() {
+
         return text;
     }
 
@@ -40,6 +41,7 @@ public final class ResponseButton {
      * @return идентификатор действия
      */
     public String getActionId() {
+
         return actionId;
     }
 }

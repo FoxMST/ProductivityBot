@@ -24,6 +24,7 @@ public enum ButtonAction {
      * @param label надпись
      */
     ButtonAction(String label) {
+
         this.label = label;
     }
 
@@ -33,6 +34,7 @@ public enum ButtonAction {
      * @return надпись на кнопке
      */
     public String label() {
+
         return label;
     }
 
@@ -42,6 +44,7 @@ public enum ButtonAction {
      * @return технический идентификатор
      */
     public String id() {
+
         return name();
     }
 }

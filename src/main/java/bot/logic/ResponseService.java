@@ -59,6 +59,7 @@ public class ResponseService implements CommandRegistry.CommandRouter {
      * Создает сервис с системными часами.
      */
     public ResponseService() {
+
         this(Clock.systemDefaultZone());
     }
 

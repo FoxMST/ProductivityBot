@@ -24,6 +24,7 @@ public class Button {
      * @return ответ с кнопкой отмены
      */
     public BotResponse cancel(String text) {
+
         return new BotResponse(text, rows(row(button(ButtonAction.CANCEL))));
     }
 
@@ -108,6 +109,7 @@ public class Button {
      * @return кнопка для Telegram
      */
     private ResponseButton button(ButtonAction action) {
+
         return new ResponseButton(action.label(), action.id());
     }
 
@@ -118,6 +120,7 @@ public class Button {
      * @return ряд кнопок
      */
     private List<ResponseButton> row(ResponseButton... buttons) {
+
         return Arrays.asList(buttons);
     }
 
@@ -129,6 +132,7 @@ public class Button {
      */
     @SafeVarargs
     private List<List<ResponseButton>> rows(List<ResponseButton>... rows) {
+
         return Arrays.asList(rows);
     }
 }

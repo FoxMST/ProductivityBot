@@ -25,6 +25,7 @@ public class EditTaskWaitNewTextHandler implements StateHandler {
      * @param storage хранилище задач
      */
     public EditTaskWaitNewTextHandler(TaskStorage storage) {
+
         this.storage = storage;
     }
 
@@ -34,6 +35,7 @@ public class EditTaskWaitNewTextHandler implements StateHandler {
      */
     @Override
     public State state() {
+
         return State.EDIT_TASK_WAIT_NEW_TEXT;
     }
 
