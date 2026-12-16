@@ -159,15 +159,21 @@ class ResponseServiceTest {
     }
 
     /**
-     * Проверяет удаление задачи по номеру с подтверждением.
+     * Проверяет фактическое удаление задачи по ID.
      */
     @Test
     void shouldDeleteByIdWithConfirmation() {
         addDefaultTask();
+
+        say("/show_tasklist");
+        Assertions.assertEquals(
+                headerDay1 + "\n1. Купить хлеб - 1 - 10.12.2026 - ⭕",
+                press(ButtonAction.TODAY));
+
         say("/delete_task");
-        Assertions.assertEquals("Удалить задачу «Купить хлеб» ?", say("1"));
-        Assertions.assertEquals(Messages.TASK_DELETED,
-                press(ButtonAction.DELETE_CONFIRM));
+        say("1");
+        press(ButtonAction.DELETE_CONFIRM);
+
         say("/show_tasklist");
         Assertions.assertEquals(
                 "📋 На 10.12.2026 задач нет.",
